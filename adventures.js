@@ -20,6 +20,7 @@ function atMidnight(){
  midnight=setTimeout(()=>{refreshDates();renderTogether();atMidnight()},next-Date.now())
 }
 function initAdventures(){
+ enableOrderDrag($('#adventures'))
  initDucks()
  restoreSort()
  drawWeather()
@@ -49,14 +50,13 @@ const manualOrder=(a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||b.created-a.crea
 function arrangeAdventures(){
  const items=[...tasks].sort(manualOrder)
  const rows=items.map((t,i)=>'<div class="moveRow" data-pos="'+i+'"><span class="grip" aria-hidden="true">⠿</span><span '+titleAttributes(concealed(t)?'Surprise':t.title)+'>'+esc(concealed(t)?'Surprise':t.title)+'</span><button type="button" aria-label="Move up">↑</button><button type="button" aria-label="Move down">↓</button></div>').join('')
- showPanel('Reorder adventures','<p>Drag the handles or use the arrows to arrange your whole list.</p><div id="moveList">'+rows+'</div>',()=>{
+ showPanel('Reorder adventures','<p>Drag a handle, hold a title to move it, or use the arrows.</p><div id="moveList">'+rows+'</div>',()=>{
   const ranks=new Map(Array.from(list.children,(el,i)=>[items[el.dataset.pos].id,i]))
   if(remote)panel.close()
   return save(all=>all.map(t=>ranks.has(t.id)?{...t,rank:ranks.get(t.id)}:t),()=>{listPageIndex=0;if(!remote)panel.close()})
  },'Save order')
  const list=$('#moveList')
- list.onselectstart=e=>e.preventDefault()
- let drag=null,frame
+ enableOrderDrag(list,true)
  function move(row,dir){
   const other=dir<0?row.previousElementSibling:row.nextElementSibling
   if(!other)return
@@ -64,53 +64,174 @@ function arrangeAdventures(){
   else other.after(row)
   row.scrollIntoView({block:'nearest'})
  }
- function stop(cancel=false){
-  if(!drag)return
-  cancelAnimationFrame(frame)
-  const {row,next}=drag
-  row.classList.remove('moving')
-  row.style.transform=''
-  if(cancel)list.insertBefore(row,next)
-  drag=null
- }
- function tick(){
-  if(!drag||!panel.open||!list.isConnected){stop(true);return}
-  const {row,y,offset}=drag
-  const top=$('#editor>.line').getBoundingClientRect().bottom
-  const bottom=$('#editor>.actions').getBoundingClientRect().top
-  if(y<top+32)panel.scrollTop-=9
-  if(y>bottom-32)panel.scrollTop+=9
-  row.style.transform=''
-  const target=Math.max(top,Math.min(bottom,y))
-  for(const other of list.children){
-   if(other===row)continue
-   const rect=other.getBoundingClientRect()
-   if(target<rect.top+rect.height/2){if(row.nextElementSibling!==other)other.before(row);break}
-   if(other===list.lastElementChild)other.after(row)
-  }
-  row.style.transform='translateY('+(target-row.getBoundingClientRect().top-offset)+'px)'
-  frame=requestAnimationFrame(tick)
- }
  for(const row of list.children){
   row.querySelectorAll('button').forEach((btn,i)=>{
    btn.setAttribute('aria-label',btn.getAttribute('aria-label')+' '+row.children[1].textContent)
    btn.onclick=()=>{move(row,i?1:-1);btn.focus({preventScroll:true})}
   })
-  row.firstElementChild.onpointerdown=e=>{
-   if(drag||e.button!==0)return
-   e.preventDefault()
-   const selection=window.getSelection()
-   if(selection?.anchorNode&&panel.contains(selection.anchorNode))selection.removeAllRanges()
-   list.setPointerCapture(e.pointerId)
-   drag={row,next:row.nextElementSibling,id:e.pointerId,y:e.clientY,offset:e.clientY-row.getBoundingClientRect().top}
-   row.classList.add('moving')
-   frame=requestAnimationFrame(tick)
+ }
+}
+function sortAdventures(rows,order){
+ return rows.sort((a,b)=>{
+  if(order===4)return manualOrder(a,b)
+  if(order===3)return a.title.localeCompare(b.title)
+  if(order===2&&a.star!==b.star)return b.star-a.star
+  return order===1?a.created-b.created:b.created-a.created
+ })
+}
+function savePageOrder(list){
+ const ids=Array.from(list.children,li=>li.dataset.id)
+ const visible=new Set(ids)
+ const select=$('.sort select'),order=select.selectedIndex
+ save(rows=>{
+  const ordered=sortAdventures(rows.slice(),order)
+  const existing=new Set(rows.map(t=>t.id))
+  const next=ids.filter(id=>existing.has(id))
+  let index=0
+  const ranks=new Map(ordered.map((t,i)=>[visible.has(t.id)?next[index++]:t.id,i]))
+  return rows.map(t=>({...t,rank:ranks.get(t.id)}))
+ },()=>{
+  select.selectedIndex=4
+  rememberSort()
+  select.redraw?.()
+  notify('Order saved')
+ })
+}
+// Keep the original touch target connected until release. Moving it mid-gesture
+// can cancel touch events in WebKit. Shift siblings visually while dragging.
+function enableOrderDrag(list,inPanel=false){
+ let gesture,frame,hold,ignoreClickUntil=0
+ const target=e=>e.target.closest(inPanel?'.moveRow':'.entry')
+ const matches=e=>target(e)&&!(inPanel&&e.target.closest('button'))
+ function lift(){
+  const g=gesture
+  if(!g||!g.row.isConnected)return
+  const rect=g.row.getBoundingClientRect()
+  g.active=true
+  g.offset=g.y-rect.top
+  g.height=rect.height
+  g.others=Array.from(list.children).filter(el=>el!==g.row)
+  g.index=Array.from(list.children).indexOf(g.row)
+  g.row.classList.add('moving')
+  list.classList.add('dragging')
+  window.getSelection()?.removeAllRanges()
+  frame=requestAnimationFrame(tick)
+ }
+ function start(e,x,y,touch,id){
+  if(gesture||list.children.length<2||!matches(e))return
+  const row=e.target.closest(inPanel?'.moveRow':'.row')
+  gesture={row,x,y,start:y,id,touch,active:false}
+  ignoreClickUntil=0
+  if(touch){
+   if(e.target.closest('.grip')){if(e.cancelable)e.preventDefault();lift()}
+   else hold=setTimeout(lift,280)
   }
  }
- list.onpointermove=e=>{if(drag?.id===e.pointerId)drag.y=e.clientY}
- list.onpointerup=e=>{if(drag?.id===e.pointerId)stop()}
- list.onpointercancel=list.onlostpointercapture=()=>stop(true)
- panel.addEventListener('close',()=>stop(true),{once:true})
+ function position(scroll){
+  const g=gesture
+  const top=inPanel?panel.querySelector('.line').getBoundingClientRect().bottom:0
+  const bottom=inPanel?panel.querySelector('.actions').getBoundingClientRect().top:window.innerHeight
+  if(scroll&&Math.abs(g.y-g.start)>5){
+   const step=g.y<top+36?-8:g.y>bottom-36?8:0
+   if(step)(inPanel?panel:document.scrollingElement).scrollTop+=step
+  }
+  const pointer=Math.max(top,Math.min(bottom,g.y))
+  const base=g.row.getBoundingClientRect().top-(g.delta||0)
+  g.delta=pointer-g.offset-base
+  g.row.style.transform='translateY('+g.delta+'px)'
+  const center=pointer-g.offset+g.height/2
+  let slot=0
+  for(const el of g.others){
+   const rect=el.getBoundingClientRect()
+   if(center>rect.top-(g.shifts?.get(el)||0)+rect.height/2)slot++
+  }
+  g.slot=slot
+  g.shifts=new Map()
+  g.others.forEach((el,i)=>{
+   const shift=i>=g.index&&i<slot?-g.height:i>=slot&&i<g.index?g.height:0
+   g.shifts.set(el,shift)
+   el.style.transform=shift?'translateY('+shift+'px)':''
+  })
+ }
+ function tick(){
+  if(!gesture?.active)return
+  if(!gesture.row.isConnected||(inPanel&&!panel.open)){finish(true);return}
+  position(true)
+  frame=requestAnimationFrame(tick)
+ }
+ function finish(cancel){
+  clearTimeout(hold)
+  cancelAnimationFrame(frame)
+  const g=gesture
+  if(!g)return
+  gesture=null
+  if(!g.active)return
+  ignoreClickUntil=performance.now()+450
+  list.classList.remove('dragging')
+  g.row.classList.remove('moving')
+  for(const el of [g.row,...g.others])el.style.transform=''
+  if(cancel||!g.row.isConnected||g.slot===undefined||g.slot===g.index||Math.abs(g.y-g.start)<5)return
+  list.insertBefore(g.row,g.others[g.slot]||null)
+  if(!inPanel)savePageOrder(list)
+ }
+ list.addEventListener('click',e=>{
+  if(e.detail&&matches(e)&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopImmediatePropagation()}
+ },true)
+ for(const name of ['selectstart','contextmenu','dragstart']){
+  list.addEventListener(name,e=>{if(matches(e))e.preventDefault()})
+ }
+ list.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){finish(true);return}
+  const t=e.touches[0]
+  start(e,t.clientX,t.clientY,true,t.identifier)
+ },{passive:false})
+ list.addEventListener('touchmove',e=>{
+  const g=gesture,t=e.touches[0]
+  if(!g?.touch)return
+  if(e.touches.length!==1||t.identifier!==g.id||!e.cancelable){finish(true);return}
+  if(!g.active){
+   if(Math.hypot(t.clientX-g.x,t.clientY-g.start)>8)finish(true)
+   return
+  }
+  e.preventDefault()
+  g.y=t.clientY
+ },{passive:false})
+ list.addEventListener('touchend',e=>{
+  if(!gesture?.touch)return
+  if(gesture.active){
+   if(e.cancelable)e.preventDefault()
+   gesture.y=e.changedTouches[0].clientY
+   position(false)
+  }
+  finish(false)
+ },{passive:false})
+ list.addEventListener('touchcancel',()=>finish(true))
+ list.onpointerdown=e=>{
+  if(e.pointerType==='touch'||e.button!==0||!matches(e))return
+  e.preventDefault()
+  start(e,e.clientX,e.clientY,false,e.pointerId)
+  if(gesture?.id===e.pointerId)target(e).setPointerCapture(e.pointerId)
+ }
+ list.onpointermove=e=>{
+  const g=gesture
+  if(!g||g.touch||g.id!==e.pointerId)return
+  if(!(e.buttons&1)){finish(true);return}
+  if(!g.active&&Math.abs(e.clientY-g.start)>4){
+   lift()
+  }
+  g.y=e.clientY
+ }
+ list.onpointerup=e=>{
+  if(gesture?.touch||gesture?.id!==e.pointerId)return
+  if(!gesture.active&&Math.abs(e.clientY-gesture.start)>4)lift()
+  if(gesture.active){gesture.y=e.clientY;position(false)}
+  finish(false)
+ }
+ list.onpointercancel=list.onlostpointercapture=e=>{
+  if(!gesture?.touch&&gesture?.id===e.pointerId)finish(true)
+ }
+ if(inPanel)panel.addEventListener('close',()=>finish(true),{once:true})
+ else window.addEventListener('blur',()=>finish(true))
 }
 let undoTimer
 function clearUndo(){

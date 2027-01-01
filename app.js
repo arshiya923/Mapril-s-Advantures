@@ -93,12 +93,7 @@ function render(){
  })
  const visible=filtered(tasks.filter(t=>!filter||t.done===(filter===2)))
  const order=$('.sort select').selectedIndex
- visible.sort((a,b)=>{
-  if(order===4)return manualOrder(a,b)
-  if(order===3)return a.title.localeCompare(b.title)
-  if(order===2&&a.star!==b.star)return b.star-a.star
-  return order===1?a.created-b.created:b.created-a.created
- })
+ sortAdventures(visible,order)
  // Resolve the destination only after the saved rows are filtered and sorted.
  $('#arrange').hidden=order!==4||tasks.length<2
  const list=$('#adventures')
@@ -193,7 +188,7 @@ async function sync(update,after,live=false){
   session.failures=0
   session.retryAt=0
   if(!update){
-   if(dialog.open||account.open||panel.open||themes.open)return
+   if(dialog.open||account.open||panel.open||themes.open||$('#adventures').classList.contains('dragging'))return
    if(snapshot.sha!==session.sha){
     await serialize(session,async()=>{
      if(remote!==session||request!==session.request||session.sharedList.store?.saved?.dirty)return
