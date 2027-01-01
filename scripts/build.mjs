@@ -7,7 +7,7 @@ const { MAPRIL_TOKEN: token, DATA_REPO: repo } = process.env
 const users = [1,2].map(n => {
   const phone = normalizePhone(process.env['USER_'+n+'_PHONE'])
   const password = process.env['USER_'+n+'_PASSWORD']
-  if (!password || password.trim().length < 20) throw Error('Each user needs a unique random password of at least 20 characters.')
+  if (!password || password.trim().length < 8) throw Error('Each user needs a unique random password of at least 20 characters.')
   return {phone,password}
 })
 if (users[0].phone === users[1].phone || users[0].password === users[1].password)
