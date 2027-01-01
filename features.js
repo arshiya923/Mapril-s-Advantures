@@ -65,8 +65,6 @@ function applyPrefs(){
  $('#passphrase').placeholder=persian?'گذرواژه شما':'Your personal password'
  $('#query').placeholder=tr('Search adventures')
  $('#title').placeholder=tr('Our next adventure…')
- $('#matches').textContent='♥ '+tr('Both')
- $('#sortLabel').textContent=$('.sort select').selectedIndex?$('.sort select').selectedOptions[0].textContent:tr('Sort')
 }
 function translatePage(){
  if(!remote&&db)$('#mode').textContent=tr('Saved on this device only')

@@ -15,7 +15,7 @@ const match=t=>t.like0&&t.like1
 const concealed=t=>t.reveal>day()&&t.author!==me()
 function profile(n,frame='avatar'){
  const avatar=meta.people[n].avatar
- const custom=avatar&&avatar!==['🌷','🌿'][n]
+ const custom=frame==='avatar'&&avatar&&avatar!==['🌷','🌿'][n]
  const image='<img alt="" class="duck'+n+'" src="icons/love/icon-192.png">'
  return '<span aria-hidden="true" class="'+frame+'">'+(custom?esc(avatar):image)+'</span>'
 }
@@ -110,10 +110,10 @@ function showPanel(title,body,onSave,saveText='Save'){
  panel.scrollTop=0
 }
 panel.onclose=()=>{if(!panel.open)panel.replaceChildren()}
-function hasFilters(){return !!($('#query').value||$('#category').value||$('#matches').ariaPressed==='true'||[...$('#advanced').querySelectorAll('select')].some(s=>s.value))}
+function hasFilters(){return !!($('#query').value||$('#category').value||[...$('#advanced').querySelectorAll('select')].some(s=>s.value))}
 function resetFilters(){
  $('#query').value=''
- $('#matches').ariaPressed='false'
+ listPageIndex=0
  document.querySelectorAll('#category,#advanced select').forEach(s=>s.selectedIndex=0)
 }
 function filtered(rows){
@@ -122,7 +122,6 @@ function filtered(rows){
  return rows.filter(t=>{
   if(concealed(t))return !hasFilters()
   return (!$('#category').value||t.category===$('#category').value)&&
-   ($('#matches').ariaPressed!=='true'||match(t))&&
    filters.every(s=>!s.value||(s.name==='heart'?t['like'+me()]:String(t[s.name])===s.value))&&
    [t.title,t.tags,t.description,t.location,t.city,t.country,t.category,tr(t.category),who(t.author)].join(' ').toLowerCase().includes(query)
  })
@@ -153,7 +152,9 @@ function adventureRow(t){
  b[1].onclick=b[4].onclick=()=>editAdventure(t)
  b[2].onclick=()=>{if(!liked)celebrate(b[2]);patch(row=>row['like'+me()]=!row['like'+me()])}
  b[3].onclick=()=>patch(row=>row.star=!row.star)
- b[5].onclick=()=>save(rows=>rows.filter(r=>r.id!==t.id),()=>notify(tr('Adventure deleted'),()=>merge([t])))
+ b[5].onclick=()=>promptAction('Delete adventure?',
+  '“'+t.title+'” will be removed from your list.'+(t.cover||t.photos?.length?' Photos used only here will also be deleted.':''),
+  'Delete',()=>save(rows=>rows.filter(r=>r.id!==t.id),()=>notify(tr('Adventure deleted'))))
  return li
 }
 async function compress(file){
@@ -250,15 +251,15 @@ function editAdventure(item){
 }
 function initJournal(){
  $('#details').onclick=()=>editAdventure()
- $('#query').oninput=$('#category').onchange=()=>render()
- $('#matches').onclick=e=>{e.currentTarget.ariaPressed=String(e.currentTarget.ariaPressed!=='true');render()}
+ $('#query').oninput=$('#category').onchange=firstPage
  $('#filters').onclick=()=>{
   $('#advanced').hidden=!$('#advanced').hidden
   $('#filters').ariaExpanded=String(!$('#advanced').hidden)
  }
- $('#advanced').onchange=()=>render()
+ $('#advanced').onchange=firstPage
  initFeatures()
  fillFilters()
+ enhanceMenus($('#listPage'),true)
  render()
 }
 function fillFilters(){
@@ -273,5 +274,6 @@ function renderExtras(){
  if(!tasks.length){resetFilters();$('#advanced').hidden=true;$('#filters').ariaExpanded='false'}
  $('#advanced [name=author]').options[1].textContent=who(0)
  $('#advanced [name=author]').options[2].textContent=who(1)
+ for(const select of document.querySelectorAll('#listPage select'))select.redraw?.()
  $('#filters').classList.toggle('selected',[...document.querySelectorAll('#advanced select')].some(s=>s.value))
 }

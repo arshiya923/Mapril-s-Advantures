@@ -46,8 +46,13 @@ def github(route):
             result = file
     elif '/contents/photos/' in request.url:
         if request.method=='PUT':
-            photos[request.url] = {'encoding':'base64','content':request.post_data_json['content']}
-        result=photos[request.url]
+            photos[request.url] = {'sha':secrets.token_hex(20),'encoding':'base64','content':request.post_data_json['content']}
+        if request.method=='DELETE':
+            assert request.post_data_json['sha']==photos[request.url]['sha']
+            assert request.url.split('/contents/')[1] not in base64.b64decode(file['content']).decode()
+            del photos[request.url]
+        elif request.url in photos: result=photos[request.url]
+        else: status=404
     elif not request.url.endswith('/repos/' + repo):
         errors.append('Unexpected endpoint')
     route.fulfill(status=status,json=result,headers={'Access-Control-Allow-Origin':'*'})
@@ -67,9 +72,15 @@ def unlock(p, value=password, number='+1 (202) 555-0123'):
     p.fill('#passphrase',value)
     p.press('#passphrase','Enter')
 
+def synced(p):
+    for _ in range(240):
+        if p.evaluate("remote && !remote.uploading && !remote.sharedList.store?.saved?.dirty"): return
+        p.wait_for_timeout(50)
+    raise AssertionError(p.inner_text('#mode')+p.inner_text('#offlineStatus'))
+
 def choose(p,theme):
     p.wait_for_selector('#themeDialog[open]')
-    assert p.locator('.themeCard').count()==28
+    assert p.locator('.themeCard').count()==43
     p.click('[data-theme-id="'+theme+'"]')
     p.click('#tryTheme')
     assert p.locator('#themeDialog').bounding_box()['height']<160
@@ -77,6 +88,7 @@ def choose(p,theme):
     p.click('#applyTheme')
     p.wait_for_selector('#themeDialog',state='hidden')
     p.wait_for_selector('#settings:enabled')
+    if p.evaluate('remote && navigator.onLine'): synced(p)
     assert p.locator('html').get_attribute('data-theme')==theme
 
 def add(p,title):
@@ -133,11 +145,22 @@ with tempfile.TemporaryDirectory() as temp:
         choose(p,'22')
         assert p.locator('.task').count()==0
         title = 'Café in Paris 🥐'
+        initial_sha=int(file['sha'])
         add(p,title)
+        p.click('.heart')
+        p.wait_for_selector('.heart[aria-pressed=true]')
+        p.click('.heart')
+        p.wait_for_selector('.heart[aria-pressed=false]')
+        assert int(file['sha'])==initial_sha
+        synced(p)
+        assert int(file['sha'])==initial_sha+1
         assert p.locator('#together time').get_attribute('datetime')=='2020-03-21'
         assert not p.locator('#menu,#connect,#import,#export,#people').count()
         assert p.is_visible('#settings svg')
-        assert p.inner_text('#mode')=='· Up to date'
+        assert p.inner_text('#mode')=='' and p.is_visible('#refreshList svg')
+        with p.expect_request('https://api.github.com/**'):
+            p.get_by_role('button',name='Refresh list').click()
+        p.wait_for_selector('#refreshList:enabled')
         assert not p.locator('#pages,#other,#profiles,[data-page]').count()
         assert p.evaluate("remote.sharedList.since==='2020-03-21'")
         assert p.locator('.names bdi').all_text_contents()==['Partner 1','Partner 2']
@@ -166,6 +189,7 @@ with tempfile.TemporaryDirectory() as temp:
         p.wait_for_selector('#photoGrid div:nth-child(2) img')
         p.click('#editor .primary')
         p.wait_for_selector('.entry > img')
+        synced(p)
         assert len(photos)==2
         q = page(browser,url,1440)
         unlock(q,second,'۰۰۱۲۰۲۵۵۵۰۱۲۴')
@@ -175,7 +199,7 @@ with tempfile.TemporaryDirectory() as temp:
         q.click('#settings')
         q.click('#themePreference')
         q.click('[data-group=Romantic]')
-        assert q.locator('.themeCard:visible').count()==8
+        assert q.locator('.themeCard:visible').count()==23
         q.click('[data-theme-id="25"]')
         q.click('#dismissTheme')
         assert q.locator('html').get_attribute('data-theme')=='26'
@@ -192,14 +216,14 @@ with tempfile.TemporaryDirectory() as temp:
         assert q.locator('.heart').get_attribute('aria-pressed')=='false'
         q.click('.heart')
         q.get_by_text('Perfect match',exact=False).wait_for()
-        q.click('#matches')
+        assert not q.locator('#matches').count()
         q.click('.toggle')
         q.wait_for_selector('.done')
         p.wait_for_selector('.done',timeout=8500)
         p.fill('#title','Tokyo')
         p.press('#title','Enter')
         p.get_by_text('Tokyo',exact=True).wait_for()
-        q.click('#matches')
+        assert not q.locator('#matches').count()
         q.get_by_text('Tokyo',exact=True).wait_for(timeout=8500)
         saved=json.loads(base64.b64decode(file['content']))
         assert len(saved['tasks'])==2 and saved['tasks'][0]['cover'].startswith('photos/')
@@ -230,6 +254,40 @@ with tempfile.TemporaryDirectory() as temp:
         unlock(q,second,other)
         q.wait_for_selector('.entry')
         assert json.loads(base64.b64decode(file['content']))==original
+        # Pause a write and keep using the list. Only one of the two photos is shared.
+        q.evaluate("""()=>{
+          const client=remote.sharedList
+          const wait=new Promise(resolve=>window.releaseWrite=resolve)
+          remote.sharedList=Object.assign(async(...args)=>{
+            if(args[0]){window.writing=true;await wait}
+            return client(...args)
+          },client)
+          return save(rows=>{rows[1].cover=rows[0].cover;return rows})
+        }""")
+        for _ in range(100):
+            if q.evaluate('!!window.writing'): break
+            q.wait_for_timeout(40)
+        assert q.evaluate('!!window.writing && !busy')
+        add(q,'Another idea')
+        row=q.locator('.row').filter(has_text=title)
+        row.locator('.danger').click()
+        assert title in q.inner_text('#actionDetail')
+        q.click('#confirmAction button:first-child')
+        assert row.count()==1 and len(photos)==2
+        row.locator('.danger').click()
+        q.click('#confirmAction .primary')
+        row.wait_for(state='detached')
+        q.evaluate('releaseWrite()')
+        synced(q)
+        assert len(photos)==1 and 'Another idea' in base64.b64decode(file['content']).decode()
+        q.context.set_offline(True)
+        q.locator('.row').filter(has_text='Tokyo').locator('.danger').click()
+        q.click('#confirmAction .primary')
+        q.get_by_text('Tokyo',exact=True).wait_for(state='detached')
+        assert len(photos)==1
+        q.context.set_offline(False)
+        synced(q)
+        assert not photos
         q.click('#settings')
         q.click('#disconnect')
         q.wait_for_selector('#passphrase')
@@ -240,6 +298,7 @@ with tempfile.TemporaryDirectory() as temp:
         q.get_by_text('Older idea',exact=True).wait_for()
         q.click('.heart')
         q.wait_for_selector('.heart[aria-pressed=true]')
+        synced(q)
         updated=json.loads(base64.b64decode(file['content']))
         assert updated['version']==2 and updated['tasks'][0]['star'] and updated['tasks'][0]['author'] is None
         p.evaluate('navigator.serviceWorker.ready.then(() => true)')
@@ -297,21 +356,35 @@ with tempfile.TemporaryDirectory() as temp:
         r.reload()
         r.get_by_text('Away from Wi-Fi',exact=True).wait_for()
         r.context.set_offline(False)
+        synced(r)
         r.reload()
         r.get_by_text('Away from Wi-Fi',exact=True).wait_for()
         assert r.locator('html').get_attribute('data-theme')=='24'
         assert 'Away from Wi-Fi' in base64.b64decode(file['content']).decode()
-        # A divergent GitHub list is never overwritten.
+        # Merge two additions, including one from the other device.
         r.context.set_offline(True)
         r.wait_for_function('!navigator.onLine')
         add(r,'Unsynced memory')
-        file['sha']='201'
+        otherbook=json.loads(base64.b64decode(file['content']))
+        otherbook['tasks'].append(dict(id='partner-trip',title='Partner trip',star=False,created=100,done=False))
+        file.update(sha='201',content=base64.b64encode(json.dumps(otherbook).encode()).decode())
+        r.context.set_offline(False)
+        synced(r)
+        r.get_by_text('Partner trip',exact=True).wait_for()
+        assert 'Unsynced memory' in base64.b64decode(file['content']).decode()
+        # Incompatible titles require an explicit resolution.
+        r.context.set_offline(True)
+        r.wait_for_function('!navigator.onLine')
+        r.evaluate("save(rows=>{rows.find(t=>t.id==='partner-trip').title='Offline title';return rows})")
+        otherbook=json.loads(base64.b64decode(file['content']))
+        next(t for t in otherbook['tasks'] if t['id']=='partner-trip')['title']='Online title'
+        file.update(sha='203',content=base64.b64encode(json.dumps(otherbook).encode()).decode())
         r.context.set_offline(False)
         r.get_by_text('Use GitHub version',exact=True).wait_for()
-        assert 'Unsynced memory' not in base64.b64decode(file['content']).decode()
+        assert 'Offline title' not in base64.b64decode(file['content']).decode()
         r.get_by_text('Use GitHub version',exact=True).click()
         r.click('dialog[open] .primary')
-        r.get_by_text('Unsynced memory',exact=True).wait_for(state='detached')
+        r.get_by_text('Online title',exact=True).wait_for()
         r.click('#settings')
         r.click('#disconnect')
         r.wait_for_selector('#phone')

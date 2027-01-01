@@ -110,11 +110,26 @@ const loveNames=[
  ['Paris at Dusk','31182f ffe8ef ffa3b9 ffc37d 9c4968 783555 521f43 1b0e23'],
  ['Written in the Stars','101c3b eef2ff b7c7ff ffe7ac 5363a7 394883 202c5e 090f25'],
  ['Midnight Roses','1d1c25 ffecee ff8daa ffbb96 c74d70 872843 3b6955 264138'],
- ['Lantern Wishes','281c35 fff0db ffba7d ffe4a2 d95d56 803f61 4c2a58 160f2a']
+ ['Lantern Wishes','281c35 fff0db ffba7d ffe4a2 d95d56 803f61 4c2a58 160f2a'],
+ ['Strawberry Kisses','fff1f1 5a2335 b02349 ffb174 ffd1d5 ee6f86 679465 872338'],
+ ['Tulips for Two','fff8e9 53273b 9e315e ffb74d f5c8ae ef7792 649775 325650'],
+ ['Butterfly Crush','f4efff 402650 783996 f9bd71 e1cff9 b490ee dc689a 552d78'],
+ ['Sweetheart Café','fff5e8 4c3029 92472e eca64e f6dcc1 d59675 ae6950 6d3930'],
+ ['Cherry Sweethearts','fff3f7 631e37 a51e4e ff9a81 f6c0c8 d94369 529277 6b1c40'],
+ ['Sea of Love','e7fbfa 143f51 146572 ffa885 98e5e4 55c3bf 328eae 175272'],
+ ['Tied with a Bow','fff0f8 612547 a6306d ffbd83 f5c8e4 e773a9 cf4880 812655'],
+ ['Honeycomb Hearts','fff8d9 4d321c 854511 ffb53a f3d78d eaa641 9cae73 653c29'],
+ ['Moonlit Promises','141a39 fff2df ffc792 ffe2a7 66579e 484b88 363067 15142b'],
+ ['Dancing Fireflies','0c292a e2fff5 95ecc3 ffe481 447f77 31705e 205149 071e24'],
+ ['Velvet Vinyl','2b162a ffe8ec ff9bab ffc387 904575 ba5370 632a50 180f25'],
+ ['Keys to My Heart','271e33 fcf0ff ebc0ff ffd086 a475af 815895 523a6b 191126'],
+ ['Candlelit Wishes','321a1a fff1df ffba8a ffe59d b65a40 994538 78302d 210e1a'],
+ ['Cosmic Crush','181334 f4eaff d2afff ffbdcb 8757ca 644cbb 473683 110f29'],
+ ['Snowfall Cuddles','102639 e6f6ff 97dafe ffaaaa 699ed3 45779d 284c72 08182b']
 ]
 loveNames.forEach(([name,colors],n)=>{
  const [paper,ink,accent,sun,far,mid,near,front]=colors.split(' ').map(c=>'#'+c)
- schemes.push({name,paper,ink,accent,sun,far,mid,near,front,i:20+n,night:n>3,id:String(n+21)})
+ schemes.push({name,paper,ink,accent,sun,far,mid,near,front,i:20+n,night:(n>3&&n<8)||n>=16,id:String(n+21)})
 })
 function romance(t,hero=false,tile=false){
  const {i,ink,paper,accent,sun,far,mid,near,front,night}=t
@@ -138,7 +153,30 @@ function romance(t,hero=false,tile=false){
  oval(0,5,5,3.6,front)+stroke(front,1.8,'M0 7v6q-4 5 -8 0M0 13q4 5 8 0'),a)
  const cat=(x,y,s,c,flip)=>group(x,y,s,'<g transform="scale('+flip+' 1)">'+path(c,'M-17 0Q-28 -9 -12 -37Q-24 -42 -16 -69L-7 -59Q0 -62 8 -59L17 -69Q25 -42 12 -37Q26 -11 17 0Z')+stroke(c,7,'M-8 -4Q-25 7 -36 -3T-57 -3')+stroke(near,3,'M-12 -36Q0 -33 12 -36')+'</g>')
  const swan=(x,y,s,flip)=>group(x,y,s,'<g transform="scale('+flip+' 1)">'+path('#fffefa','M-83 0Q-55 -12 -30 -4Q-41 -29 -22 -50Q-7 -61 -3 -48Q-26 -47 -23 -25Q-21 -9 -6 4Q-33 25 -83 0Z')+path(far,'M-74 -9Q-41 -8 -23 6Q-57 19 -74 -9Z')+path('#fff','M-69 -6Q-41 -5 -27 5Q-57 11 -69 -6Z')+path('#ef8956','M-8 -49L0 -44 -9 -44Z')+dot(-12,-50,1.7,front)+'</g>')
- let motif=[()=>letter(21,17,.31,-13),()=>heart(18,17,.75,accent,-8),()=>glint(18,15,1,accent)+heart(33,27,.5,near,16),()=>cloud(26,22,.37,near),()=>heart(18,18,.7,sun,-12),()=>glint(18,16,1,sun)+dot(33,29,2,accent),()=>rose(20,22,.43,19),()=>lantern(22,21,.66,8)][i-20]()
+ // A shared illustration for the large scene and its miniature wallpaper.
+ function keepsake(){
+  const ring=(x,y,r,c,w=4)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>'
+  const pair=fn=>[-1,1].map(k=>'<g transform="scale('+k+' 1)">'+fn(k)+'</g>').join('')
+  switch(i){
+   case 28:return path(mid,'M0 36Q-45 -5 -22 -20Q-8 -27 0 -17Q21 -33 28 -12Q32 4 0 36')+path(near,'M0 -18Q-8 -38 -19 -33L-10 -22 -30 -20 -9 -15 -15 -4 0 -11 13 -5 9 -15 29 -23 9 -23 14 -34Z')+[-13,0,13,-7,7,0].map((x,j)=>oval(x,Math.floor(j/3)*10+(j===5?9:-3),1.6,3,'#fff4c1')).join('')
+   case 29:return stroke(front,4,'M0 38V0')+path(near,'M0 37Q-26 29 -24 8Q-7 10 0 37M1 31Q4 5 27 4Q21 24 1 31')+path(accent,'M0 -35Q28 -5 0 5Q-26 -5 0 -35')+path(mid,'M-23 -29Q-4 -21 0 -9Q6 -22 24 -29Q26 6 0 6Q-28 7 -23 -29')
+   case 30:return pair(()=>path(mid,'M0 1C41 -71 58 -4 21 3C48 20 19 47 0 8Z')+oval(23,-12,7,10,far)+dot(17,14,6,near)+stroke(front,2,'M0 -7Q2 -20 12 -23'))+oval(0,1,3,14,front)
+   case 31:return stroke(front,5,'M17 -6C45 -11 43 13 20 14')+oval(0,26,35,4,mid)+path(near,'M-25 -10H25Q25 26 0 26Q-25 26 -25 -10')+oval(0,-10,25,6,far)+oval(0,-10,21,4,front)+heart(0,7,.85,paper)+stroke(mid,3,'M-8 -20q7 -6 0 -13M5 -20q7 -6 0 -13')
+   case 32:return stroke(near,3,'M-16 10Q5 -8 3 -30Q15 -21 18 6')+path(near,'M4 -27Q-4 -38 -28 -27Q-18 -12 4 -27')+pair(k=>dot(16,k*4+11,16,k>0?accent:mid)+oval(12,k*4+4,4,3,paper))
+   case 33:return path('#ff9881','M0 29Q-50 0 -26 -15Q-23 -29 -12 -25Q0 -39 12 -25Q24 -29 26 -15Q50 0 0 29')+pair(()=>stroke('#ffe4ce',2,'M0 24L12 -23M0 24L26 -14'))+dot(0,19,9,'#fffefa')+dot(3,21,4,far)
+   case 34:return pair(()=>path(near,'M0 2L10 36 20 25 32 28 9 -4Z')+path(mid,'M0 0Q40 -43 36 -3Q36 27 0 0')+path(accent,'M3 0Q29 -10 25 0Q21 5 3 0'))+heart(0,0,1,front)
+   case 35:return pair(()=>oval(11,-15,11,15,'#fff'))+oval(0,3,29,19,front)+stroke(sun,8,'M-14 -9V15M1 -12V18')+dot(18,-1,3,'#fff')+heart(0,-30,.62,'#c74647')
+   case 36:return ring(-11,5,20,sun,5)+ring(12,5,20,accent,5)+path('#fff','M0 -24L8 -34H19L26 -24 13 -12Z')+path(far,'M7 -24H20L13 -12Z')+glint(29,-23,.95,sun)
+   case 37:return pair(()=>oval(12,-9,11,17,accent)+oval(16,4,13,7,far)+stroke(sun,2,'M0 -8L8 -27'))+dot(0,-7,8,front)+dot(0,12,14,sun)+heart(0,12,.66,mid)
+   case 38:return dot(0,0,35,front)+[19,24,30].map(r=>ring(0,0,r,far,1)).join('')+dot(0,0,15,accent)+heart(0,0,.9,front)+stroke(sun,3,'M21 -29L32 -14 17 1')
+   case 39:return group(0,0,1,stroke(sun,6,'M0 0V35M0 30H12M0 20H8M0 1C-34 -21 -8 -37 0 -22C8 -37 34 -21 0 1'),38)
+   case 40:return path(accent,'M-14 -4H14V32H-14Z')+oval(0,-4,14,4,sun)+path(sun,'M0 -7Q-17 -12 3 -37Q1 -25 7 -20Q13 -8 0 -7')+heart(0,13,.74,near)
+   case 41:return dot(0,0,26,far)+group(0,0,1,stroke(sun,4,'M-24 -6C-65 -4 -30 14 2 9S68 -7 24 -7'),-23)+heart(0,-5,.95,sun)+glint(30,-26,.75,accent)
+   case 42:return Array.from({length:6},(_,n)=>group(0,0,1,stroke(accent,3,'M0 0V-35M-9 -29L0 -20 9 -29'),n*60)).join('')+heart(0,1,1.15,sun)
+  }
+ }
+ const charm=i>=28?keepsake():''
+ const motif=charm?group(22,22,.44,charm,-12):[()=>letter(21,17,.31,-13),()=>heart(18,17,.75,accent,-8),()=>glint(18,15,1,accent)+heart(33,27,.5,near,16),()=>cloud(26,22,.37,near),()=>heart(18,18,.7,sun,-12),()=>glint(18,16,1,sun)+dot(33,29,2,accent),()=>rose(20,22,.43,19),()=>lantern(22,21,.66,8)][i-20]()
  if(tile){
   const pattern=group(0,0,1,motif)+group(72,61,1,motif)+heart(104,22,.37,accent,18)+glint(32,83,.52,night?sun:accent)
   return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="152" height="124" viewBox="0 0 152 124">'+pattern+'</svg>')+'")'
@@ -185,6 +223,14 @@ function romance(t,hero=false,tile=false){
   art+=dot(265,54,38,sun)+dot(252,44,34,paper)+path(front,'M0 117Q99 51 220 114T440 72V160H0Z')
   for(const [x,y,s,a] of [[22,113,1.5,25],[99,97,1.4,60],[163,130,1.9,10],[240,151,1.24,44],[296,139,1.6,-10],[389,70,1.46,8],[410,141,2.2,48],[352,129,1.3,16]])art+=rose(x,y,s,a)
   art+=heart(201,36,.8,accent,-20)+heart(324,71,.7,sun,11)
+ }
+ if(charm){
+  const light=night?sun:accent
+  art+=night?dot(277,78,66,front):cloud(152,89,1.4,far)+cloud(365,106,1.6,far)
+  art+=hills
+  art+=group(207,88,1.26,charm,-15)+group(319,87,1.37,charm,15)
+  art+=heart(263,39,1.44,light)+heart(139,76,.78,light,-15)+heart(387,64,.9,light,16)
+  art+=glint(170,28,.9,light)+glint(354,28,1.17,light)+glint(270,107,.7,light)
  }
  if(i===27){
   art+=hills

@@ -2,6 +2,7 @@
 
 const $=s=>document.querySelector(s)
 const paths={
+ refresh:'M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6',
  signOut:'M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5',
  gear:'M10 2h4l.6 2.5 1.9 1.1 2.5-.7 2 3.5-1.9 1.8v3.6l1.9 1.8-2 3.5-2.5-.7-1.9 1.1L14 22h-4l-.6-2.5-1.9-1.1-2.5.7-2-3.5 1.9-1.8v-3.6L3 8.4l2-3.5 2.5.7 1.9-1.1ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
  heart:'M12 21C-8 8 6-2 12 6 18-2 32 8 12 21Z',
@@ -59,6 +60,16 @@ function notify(message,undo){
 $('#ideas').onclick=e=>{
  if(e.target.tagName==='BUTTON'){input.value=e.target.textContent;input.focus()}
 }
+const pageSize=10
+let listPageIndex=0
+function firstPage(){listPageIndex=0;render()}
+function turnPage(delta){
+ listPageIndex+=delta
+ render()
+ $('#listPage nav').scrollIntoView({block:'start'})
+}
+$('#previousPage').onclick=()=>turnPage(-1)
+$('#nextPage').onclick=()=>turnPage(1)
 function render(){
  themes.refresh()
  $('#ideas').hidden=tasks.length>0
@@ -76,7 +87,14 @@ function render(){
  })
  const list=$('ul')
  list.replaceChildren()
- for(const t of visible)list.append(adventureRow(t))
+ const pages=Math.max(1,Math.ceil(visible.length/pageSize))
+ listPageIndex=Math.max(0,Math.min(listPageIndex,pages-1))
+ const start=listPageIndex*pageSize
+ for(const t of visible.slice(start,start+pageSize))list.append(adventureRow(t))
+ $('#pager').hidden=pages===1
+ $('#pager span').textContent='Page '+(listPageIndex+1)+' of '+pages
+ $('#previousPage').disabled=listPageIndex===0
+ $('#nextPage').disabled=listPageIndex===pages-1
  renderExtras()
  $('#empty').hidden=!!visible.length
  const empty=!tasks.length?['Where shall we start?','Add a dream of your own or pick an idea below.']:filter===1?['We did it all!','Time to dream up our next adventure.']:['Adventures to remember','Check off an adventure to save it here.']
@@ -128,9 +146,10 @@ function lock(value){
 }
 function displayRemote(snapshot){
  remote.sha=snapshot.sha
+ scheduleUpload(remote)
  tasks=snapshot.rows
  meta=snapshot.meta
- mode.textContent='· Up to date'
+ mode.textContent=''
  render()
  offlineBanner()
 }
@@ -142,28 +161,27 @@ async function sync(update,after,live=false){
  const session=remote
  if(!session)return
  if(session.remembered?.expires<=Date.now())return endSession(true)
- if(!navigator.onLine||session.sharedList.offlineOnly||session.conflict)return localDraft(session,update,after)
- const pending=session.sharedList.store?.saved?.dirty
- if(pending)lock(true)
- if(update){lock(true);mode.textContent=tr('Saving to GitHub…')}
+ if(update&&session.sharedList.store)return queueEdit(session,update,after)
+ if(session.conflict||!navigator.onLine)return offlineBanner()
+ if(session.sharedList.offlineOnly)return resumeOnline()
+ if(session.sharedList.store?.saved?.dirty)return scheduleUpload(session)
+ if(update)lock(true)
  const request=++session.request
  try{
-  let snapshot=await session.sharedList(null,live&&!pending?{sha:session.sha}:null)
+  let snapshot=await session.sharedList(null,live?{sha:session.sha}:null)
   if(session!==remote||session.request!==request)return
   session.failures=0
   session.retryAt=0
-  if(pending){
-   snapshot=await reconcile(session,snapshot)
-   displayRemote(snapshot)
-   if(session.conflict||!update)return
-  }
   if(!update){
    if(dialog.open||account.open||panel.open||themes.open)return
    if(snapshot.sha!==session.sha){
-    displayRemote(snapshot)
-    await keepCopy(session,snapshot)
+    await serialize(session,async()=>{
+     if(remote!==session||request!==session.request||session.sharedList.store?.saved?.dirty)return
+     displayRemote(snapshot)
+     await keepCopy(session,snapshot)
+    })
    }
-   else mode.textContent=tr('· Up to date')
+   else mode.textContent=''
    return
   }
   if(snapshot.sha!==session.sha&&!update.themeOnly){
@@ -172,7 +190,7 @@ async function sync(update,after,live=false){
    return notify('The list changed on another device. Check the update and retry.')
   }
   const rows=mutate(update,snapshot.rows,snapshot.meta)
-  const saved=await session.sharedList({tasks:rows,meta:snapshot.meta,sha:snapshot.sha})
+  const saved=await session.sharedList({tasks:rows,meta:snapshot.meta,sha:snapshot.sha,names:snapshot.names})
   lock(false)
   after?.()
   changes?.postMessage(saved.sha)
@@ -186,9 +204,9 @@ async function sync(update,after,live=false){
    session.failures=(session.failures||0)+1
    session.retryAt=Date.now()+Math.min(60000,3000*2**session.failures)
   }
-  mode.textContent=tr('Sync paused · Reload to retry')
+  mode.textContent=tr('Sync paused')
   if(update)notify(tr('Save unconfirmed.')+' '+message(error))
- }finally{if(update||pending)lock(false)}
+ }finally{if(update)lock(false)}
 }
 function openAccount(){
  $('#accountTitle').textContent="Mapril's Club"
@@ -233,9 +251,25 @@ $('#openRepo').onclick=async()=>{
  finally{lock(false);if(account.open&&!remote)passphrase.focus()}
 }
 const changes=typeof BroadcastChannel==='function'?new BroadcastChannel('mapril-changes:'+location.pathname):null
+const refreshList=$('#refreshList')
+refreshList.onclick=async()=>{
+ const session=remote
+ if(!session||busy||refreshList.disabled)return
+ if(!navigator.onLine)return notify('Connect to the internet to refresh.')
+ if(session.conflict)return notify('Resolve your offline changes first.')
+ refreshList.disabled=true
+ refreshList.setAttribute('aria-busy','true')
+ try{
+  if(!session.polling)await sync()
+ }finally{
+  refreshList.disabled=false
+  refreshList.removeAttribute('aria-busy')
+ }
+}
 async function checkChanges(){
  const session=remote
- if(!session||session.polling||busy||document.hidden||!navigator.onLine||session.sharedList.offlineOnly||
+ if(session?.sharedList.offlineOnly&&navigator.onLine&&!document.hidden&&!(session.retryAt>Date.now()))return resumeOnline()
+ if(!session||refreshList.disabled||session.polling||busy||document.hidden||!navigator.onLine||session.sharedList.offlineOnly||
     session.conflict||session.retryAt>Date.now()||dialog.open||account.open||panel.open||themes.open)return
  session.polling=true
  try{await sync(null,null,true)}
@@ -289,8 +323,8 @@ if(installRequired){
  open.onerror=()=>{unavailable();if(deployed)resumeSession()}
 }catch{queueMicrotask(()=>{unavailable();if(deployed)resumeSession()})}
 window.addEventListener('focus',()=>{if((!deployed||remote)&&!restoring&&(db||remote)&&!dialog.open&&!account.open&&!panel.open&&!themes.open)save()})
-tabs.forEach((button,i)=>button.onclick=()=>{filter=i;render()})
-$('.sort select').onchange=e=>{$('#sortLabel').textContent=e.target.value;render()}
+tabs.forEach((button,i)=>button.onclick=()=>{filter=i;firstPage()})
+$('.sort select').onchange=firstPage
 $('#add').onsubmit=e=>{
  e.preventDefault()
  const title=input.value.trim()
@@ -305,6 +339,7 @@ $('#add').onsubmit=e=>{
 }
 function promptAction(heading,detail,label,action,value){
  const field=$('dialog input'), ok=$('dialog .primary')
+ dialog.classList.toggle('deleting',label==='Delete'||label==='Clear')
  $('#heading').textContent=heading
  $('dialog p').textContent=detail
  field.hidden=value===undefined
@@ -319,8 +354,9 @@ function promptAction(heading,detail,label,action,value){
  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)ok.click()}
  dialog.showModal()
  if(!field.hidden)field.select()
+ else $('dialog button').focus()
 }
-$('footer button').onclick=()=>promptAction('Clear done?','Remove finished adventures from this list? GitHub keeps earlier versions.','Clear',()=>save(rows=>rows.filter(t=>!t.done)))
+$('footer button').onclick=()=>promptAction('Clear done?','Remove finished adventures and their unshared photos? GitHub keeps earlier versions.','Clear',()=>save(rows=>rows.filter(t=>!t.done)))
 function downloadBook(data){
  if(!db&&!remote)return unavailable()
  const link=document.createElement('a')

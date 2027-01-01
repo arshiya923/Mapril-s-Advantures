@@ -26,23 +26,30 @@ const choiceIcons={
  '':'—',Other:'✨',Travel:'✈️',Food:'🍜',Outdoors:'🏕️',Entertainment:'🎬',Romantic:'💗',Creative:'🎨',
  'At home':'🏡',Luxury:'💎',Challenges:'🏆','Personal growth':'🌱',Surprises:'🎁',Spontaneous:'⚡','Future us':'💌',
  Dreaming:'💭',Planning:'📝',Scheduled:'📅',Experienced:'✅','Do it again':'🔁',
+ 'All categories':'🗂️',Status:'📌',Priority:'🎯',Season:'🍂',Hearts:'💕','My likes':'❤️','Suggested by':'👥',
+ Spring:'🌷',Summer:'☀️',Autumn:'🍁',Winter:'❄️','Any season':'🌍','Newest first':'🆕','Oldest first':'🕰️','Starred first':'⭐','A–Z':'🔤',
  Normal:'🔵',High:'🔥',Low:'🍃'
 }
 // Keep the native fields as the form's source of truth.
-function enhanceMenus(form){
+function enhanceMenus(form,toolbar=false){
  const controls=form.querySelectorAll('select')
  if(!controls.length)return
  let dismiss=null
  const close=()=>dismiss?.()
  form.addEventListener('pointerdown',e=>{if(!e.target.closest('.choice'))close()})
  form.addEventListener('focusin',e=>{if(!e.target.closest('.choice'))close()})
- panel.addEventListener('close',close,{once:true})
+ if(!toolbar)panel.addEventListener('close',close,{once:true})
  for(const select of controls){
-  const label=select.parentElement
-  const base='choice-'+select.name
+  const sort=select.closest('.sort')
+  const label=toolbar?document.createElement('label'):select.parentElement
+  const base='choice-'+(toolbar?'filter-'+(select.name||select.id||'sort'):select.name)
   const wrap=document.createElement('div')
   wrap.className='choice'
-  label.replaceWith(wrap)
+  if(toolbar){
+   label.textContent=select.getAttribute('aria-label')
+   label.hidden=true
+   select.replaceWith(wrap)
+  }else label.replaceWith(wrap)
   label.htmlFor=base
   label.id=base+'-label'
   select.hidden=true
@@ -62,14 +69,16 @@ function enhanceMenus(form){
   list.hidden=true
   wrap.append(trigger,list)
   const values=Array.from(select.options)
-  const optionMarkup=o=>'<span class="choiceIcon" aria-hidden="true">'+(choiceIcons[o.value]||'✨')+'</span><span>'+esc(o.value?o.text:tr('Not set'))+'</span>'
+  const optionMarkup=o=>'<span class="choiceIcon" aria-hidden="true">'+(choiceIcons[o.value||o.text]||(select.name==='author'?'👤':'✨'))+'</span><span>'+esc(toolbar||o.value?o.text:tr('Not set'))+'</span>'
   list.innerHTML=values.map((o,i)=>'<div role="option" id="'+base+'-'+i+'">'+optionMarkup(o)+icon('check')+'</div>').join('')
   const items=Array.from(list.children)
   let active=0,typed='',last=0
   function draw(){
-   trigger.innerHTML=optionMarkup(values[select.selectedIndex])+'<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg>'
+   if(toolbar&&select.name==='author')items.forEach((el,i)=>el.children[1].textContent=values[i].text)
+   trigger.innerHTML=sort?icon('sort')+'<span>'+(select.selectedIndex?esc(values[select.selectedIndex].text):'Sort')+'</span>':optionMarkup(values[select.selectedIndex])+'<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg>'
    items.forEach((el,i)=>el.setAttribute('aria-selected',String(i===select.selectedIndex)))
   }
+  if(toolbar)select.redraw=draw
   draw()
   select.addEventListener('change',draw)
   function highlight(i){
@@ -81,7 +90,7 @@ function enhanceMenus(form){
    if(item.offsetTop+item.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=item.offsetTop+item.offsetHeight-list.clientHeight
   }
   function position(){
-   const rect=trigger.getBoundingClientRect(),box=panel.getBoundingClientRect()
+   const rect=trigger.getBoundingClientRect(),box=toolbar?{left:0,top:0,bottom:innerHeight,width:innerWidth,right:innerWidth}:panel.getBoundingClientRect()
    const below=box.bottom-rect.bottom-10,above=rect.top-box.top-10
    const up=below<Math.min(list.scrollHeight,240)&&above>below
    const width=Math.min(Math.max(rect.width,212),box.width-20)
@@ -108,7 +117,8 @@ function enhanceMenus(form){
     typed=''
     dismiss=null
    }
-   panel.addEventListener('scroll',close,opts)
+   if(toolbar)document.body.addEventListener('scroll',close,opts)
+   else panel.addEventListener('scroll',close,opts)
    panel.addEventListener('cancel',e=>{e.preventDefault();close()},opts)
    window.addEventListener('resize',position,opts)
    window.visualViewport?.addEventListener('resize',position,opts)

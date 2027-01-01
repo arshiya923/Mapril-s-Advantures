@@ -96,7 +96,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 async function openSnapshot(session){
  const client=session.sharedList
- const snapshot=client.offlineOnly?deviceSnapshot(client.store):await reconcile(session,await client())
+ const snapshot=client.offlineOnly||client.store?.saved?.dirty?deviceSnapshot(client.store):await client()
  await keepCopy(session,snapshot)
  return snapshot
 }
@@ -140,18 +140,22 @@ async function resumeSession(showLogin=true){
  }
 }
 async function resumeOnline(){
- if(busy||!remote?.remembered||!remote.sharedList.offlineOnly)return
- const original=remote
- lock(true)
+ const session=remote
+ if(!session?.sharedList.offlineOnly||session.connecting||!navigator.onLine)return
+ session.connecting=true
  try{
-  const client=await unlockRepository(null,null,original.remembered)
-  const session={request:0,remembered:original.remembered,sharedList:client}
-  const snapshot=await openSnapshot(session)
-  if(remote!==original)return
-  remote=session
-  displayRemote(snapshot)
+  const old=session.sharedList
+  const login=session.remembered||{partner:old.partner,key:old.key,offlineKey:old.store.key}
+  const client=await unlockRepository(null,null,login,old.store)
+  if(remote!==session)return
+  session.sharedList=client
+  session.retryAt=0
+  offlineBanner()
+  await sync()
  }catch(error){
+  if(remote!==session)return
+  session.retryAt=Date.now()+15000
   if(error instanceof SessionInvalid)await endSession(true)
-  else notify(message(error))
- }finally{lock(false)}
+  else mode.textContent=tr('Retrying connection…')
+ }finally{session.connecting=false}
 }

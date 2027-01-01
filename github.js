@@ -1,6 +1,6 @@
 'use strict'
 // Only send the unlocked credential to GitHub, and never follow redirects.
-async function unlockRepository(number,password,remembered=null) {
+async function unlockRepository(number,password,remembered=null,existing=null) {
   if (!window.isSecureContext || !crypto.subtle) throw Error('Open the HTTPS version of this page.')
   const response = await fetch('./vault.json', {cache:'no-store',redirect:'error',credentials:'omit'})
   if (!response.ok) throw Error('The encrypted configuration is missing. Redeploy with GitHub Actions.')
@@ -30,7 +30,8 @@ async function unlockRepository(number,password,remembered=null) {
   const {key,config}=result
   const partner=results.indexOf(result)
   const create=!remembered&&!!db
-  const store=await deviceStore(material,partner,create,config.repo,remembered?.offlineKey)
+  if(existing&&(existing.saved.repo!==config.repo||existing.saved.index!==partner))throw new SessionInvalid()
+  const store=existing||await deviceStore(material,partner,create,config.repo,remembered?.offlineKey)
   if(create&&!store)throw Error(tr('This browser already has a copy for different credentials.'))
   if(remembered?.offlineKey&&!store&&await deviceRecord(partner))throw new SessionInvalid()
   if(store){store.loginSalt=vault.entries[partner].salt;store.since=config.since||''}
@@ -43,9 +44,9 @@ function repositoryClient({repo,token},store) {
   const path = '/contents/mapril.json'
   let validator, retryAt=0
   const unchanged=Symbol('unchanged')
-  async function request(suffix,body,etag) {
+  async function request(suffix,body,etag,method=body?'PUT':'GET') {
     const response = await fetch(root + suffix,{
-      method:body?'PUT':'GET', credentials:'omit', cache:'no-store', redirect:'error',
+      method, credentials:'omit', cache:'no-store', redirect:'error',
       referrerPolicy:'no-referrer', signal:AbortSignal.timeout(18000),
       headers:{...(etag?{'If-None-Match':etag}:{}),Authorization:'Bearer '+token, Accept:'application/vnd.github+json','Content-Type':'application/json'},
       body:body?JSON.stringify(body):undefined
@@ -56,6 +57,7 @@ function repositoryClient({repo,token},store) {
       retryAt=Math.max(reset||0,Date.now()+1000*(Number(response.headers.get('retry-after'))||60))
     }
     if (response.status===404 && suffix===path && !body) return null
+    if (response.status===404 && suffix.startsWith('/contents/photos/') && method!=='PUT')return null
     if (!response.ok) throw Error(({
       401:'GitHub rejected the token. Renew it and redeploy.',
       403:'Check repository permissions and GitHub rate limits.',
@@ -69,6 +71,31 @@ function repositoryClient({repo,token},store) {
   }
   // Keep photos in the unlocked session only. Each upload uses an immutable filename.
   const byFile=new Map(), byImage=new Map()
+  const photoPath=/^photos\/[0-9a-f-]{36}\.jpg$/
+  function references(rows){
+    const names=new Set()
+    for(const row of rows)for(const [item,key] of photoSlots(row)){
+      if(photoPath.test(item[key]))names.add(item[key])
+    }
+    return names
+  }
+  async function cleanup(names){
+    for(const name of names){
+      if(!photoPath.test(name))throw Error('Invalid photo reference.')
+      const file=await request(path)
+      if(!file||file.encoding!=='base64')throw Error('Could not verify photo references.')
+      const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))))
+      if(data.version!==2||!Array.isArray(data.tasks))throw Error('Unexpected list format.')
+      if(references(data.tasks).has(name))continue
+      const photo=await request('/contents/'+name)
+      if(photo){
+        if(!photo.sha)throw Error('Missing photo version.')
+        await request('/contents/'+name,{sha:photo.sha,message:'Remove an unused adventure photo'},null,'DELETE')
+      }
+      if(byImage.get(byFile.get(name))===name)byImage.delete(byFile.get(name))
+      byFile.delete(name)
+    }
+  }
   function* photoSlots(item){
     yield [item,'cover']
     if(item.photos!==undefined){
@@ -126,7 +153,7 @@ function repositoryClient({repo,token},store) {
     return modified?JSON.stringify(data):null
   }
   let checked=false
-  return async function sharedList(payload,watch) {
+  async function sharedList(payload,watch) {
     // Only revalidate the file on idle checks. Always verify privacy before writes.
     let changed
     if(watch){
@@ -146,9 +173,11 @@ function repositoryClient({repo,token},store) {
         const bytes = Uint8Array.from(atob(file.content), c=>c.charCodeAt(0))
         const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
         cleaned=retireSections(data)
+        const names=references(data.tasks)
+        for(const [url,name] of byImage)if(!names.has(name))byImage.delete(url)
         await photosFromRepo(data)
         const {rows,meta}=readBook(data)
-        snapshot={sha:file.sha,rows,meta}
+        snapshot={sha:file.sha,rows,meta,names:[...names]}
       } catch {
         throw Error('Could not open the list or one of its photos. The files were left unchanged.')
       }
@@ -159,8 +188,16 @@ function repositoryClient({repo,token},store) {
       checked=true
       return snapshot
     }
-    return writeList(JSON.stringify(book(await photosToRepo(payload.tasks),payload.meta)),payload.sha,'Update our bucket list')
+    const rows=await photosToRepo(payload.tasks)
+    const used=references(rows)
+    const removed=(payload.names||[]).filter(name=>!used.has(name))
+    if(removed.length&&payload.prepare)await payload.prepare(removed)
+    const result=await writeList(JSON.stringify(book(rows,payload.meta)),payload.sha,'Update our bucket list')
+    if(removed.length&&!payload.prepare)await cleanup(removed)
+    return result
   }
+  sharedList.cleanup=cleanup
+  return sharedList
   async function writeList(json,sha,message){
     const bytes = new TextEncoder().encode(json)
     if (bytes.length>950000) throw Error('List too large to sync. Export a backup.')
