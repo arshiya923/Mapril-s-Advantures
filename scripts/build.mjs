@@ -36,12 +36,30 @@ const vault = {version:2, entries}
 const sensitive = [token,repo,...(since?[since]:[]),...users.flatMap(user => [user.phone,user.password])]
 
 await mkdir('dist/icons/love',{recursive:true})
-const assets = ['index.html','styles.css','Estedad.woff2','Estedad-OFL.txt','extras.js','offline.js','sessions.js','themes.js','kisses.js','adventures.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','github.js','app.js','vault.json']
+// Bundle in document order. Content hashes keep the installed app's scripts and styles paired.
 const html = await readFile('index.html','utf8')
-await writeFile('dist/index.html',html.replace('<html lang="en">','<html lang="en" data-shared>'))
-for (const asset of assets.slice(1,-1)) await copyFile(asset,'dist/'+asset)
+const scripts = /<script defer src="([\w-]+\.js)"><\/script>/g
+const styles = /<link rel="stylesheet" href="([\w-]+\.css)">/g
+async function bundle(pattern,extension,separator){
+  const files = Array.from(html.matchAll(pattern),match=>match[1])
+  if(!files.length)throw Error('Missing '+extension+' sources')
+  const data = (await Promise.all(files.map(name=>readFile(name,'utf8')))).join(separator)
+  const hash = createHash('sha256').update(data).digest('hex').slice(0,16)
+  const file = 'mapril-'+hash+'.'+extension
+  await writeFile('dist/'+file,data)
+  return file
+}
+const js = await bundle(scripts,'js','\n;\n')
+const css = await bundle(styles,'css','\n')
+const page = html.replace('<html lang="en">','<html lang="en" data-shared>')
+  .replace(scripts,'').replace(styles,'').replace('<link rel="manifest"', 
+    '<link rel="stylesheet" href="'+css+'">\n<script defer src="'+js+'"></script>\n<link rel="manifest"')
+const media = ['Estedad.woff2','Estedad-OFL.txt','manifest.webmanifest','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','icons/love/icon-192.avif','icons/love/icon-1024.avif','icons/love/icon-192.webp','icons/love/icon-1024.webp']
+const assets = ['index.html',js,css,'sw.js','vault.json',...media]
+await writeFile('dist/index.html',page)
+for(const asset of media)await copyFile(asset,'dist/'+asset)
 const worker = await readFile('sw.js','utf8')
-await writeFile('dist/sw.js',worker.replace('BUILD_VERSION',randomBytes(8).toString('hex')))
+await writeFile('dist/sw.js',worker.replace('BUILD_VERSION',randomBytes(8).toString('hex')).replace('APP_SCRIPT',js).replace('APP_STYLE',css))
 await writeFile('dist/vault.json', JSON.stringify(vault))
 for (const entry of await readdir('dist',{recursive:true,withFileTypes:true})) {
   if(entry.isDirectory())continue

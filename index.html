@@ -6,6 +6,7 @@
 <title>Mapril’s Advantures · Couple’s Bucket List</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="preload" as="image" type="image/avif" href="icons/love/icon-192.avif">
 <script defer src="phone.js"></script>
 <script defer src="github.js"></script>
 <script defer src="journal.js"></script>
@@ -36,7 +37,7 @@
  </defs>
 </svg>
 <header>
-<div class="brand"><img src="icons/love/icon-192.png" width="38" height="38" alt="">Mapril’s Advantures</div>
+<div class="brand"><picture><source type="image/avif" srcset="icons/love/icon-192.avif"><source type="image/webp" srcset="icons/love/icon-192.webp"><img src="icons/love/icon-192.png" width="38" height="38" alt=""></picture>Mapril’s Advantures</div>
 <div class="tools">
 <button type="button" id="refreshList" aria-label="Refresh list" title="Refresh list"><i data-icon="refresh"></i></button>
 <button type="button" id="sendKiss" hidden><span aria-hidden="true">💋</span><span class="kissLabel"></span></button>
@@ -117,7 +118,7 @@
 </main>
 <dialog id="confirmAction" aria-labelledby="heading" aria-describedby="actionDetail"><div class="deleteMark"><i data-icon="trash"></i></div><h2 id="heading"></h2><p id="actionDetail"></p><input aria-label="Adventure title" maxlength="500" dir="auto"><div class="actions"><button>Cancel</button><button class="primary"></button></div></dialog>
 <dialog id="install" aria-labelledby="installTitle">
-<img src="icons/love/icon-192.png" width="64" height="64" alt="">
+<picture><source type="image/avif" srcset="icons/love/icon-192.avif"><source type="image/webp" srcset="icons/love/icon-192.webp"><img src="icons/love/icon-192.png" width="64" height="64" alt=""></picture>
 <h2 id="installTitle">Install Mapril’s Club</h2>
 <p>Open Mapril from your Home Screen to sign in.</p>
 <ol>
@@ -128,7 +129,7 @@
 </ol>
 </dialog>
 <dialog id="account" aria-labelledby="accountTitle">
-<img class="clubIcon" src="icons/love/icon-192.png" width="76" height="76" alt="">
+<picture><source type="image/avif" srcset="icons/love/icon-192.avif"><source type="image/webp" srcset="icons/love/icon-192.webp"><img class="clubIcon" src="icons/love/icon-192.png" width="76" height="76" alt=""></picture>
 <h2 id="accountTitle">Our shared list</h2>
 <div id="credentials" hidden>
 <label>Phone number<input id="phone" type="tel" dir="ltr" autocomplete="username" placeholder="+1 202 555 0123"></label>
@@ -165,6 +166,8 @@
  <div class="releaseHeart" aria-hidden="true">♥</div>
  <h2 id="releaseTitle">What’s new</h2>
  <ul role="list">
+  <li><i data-icon="photo"></i>Smaller duck images and fewer downloads help the app open faster.</li>
+  <li><i data-icon="check"></i>Updated the mobile layout to keep controls visible while scrolling.</li>
   <li><i data-icon="edit"></i>Persian text now uses Estedad throughout the app, even offline.</li>
   <li><i data-icon="sort"></i>Persian adventure titles now align to the right automatically.</li>
   <li><i data-icon="progress"></i>Shamsi dates now read like 10 Dey 1405.</li>

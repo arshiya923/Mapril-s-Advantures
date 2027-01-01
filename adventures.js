@@ -251,7 +251,8 @@ function drawWeather(mode=preferenceValue('weather','Auto')){
  layer.id='weather'
  layer.dataset.season=season
  layer.setAttribute('aria-hidden','true')
- for(let i=0;i<26;i++){
+ const particles=matchMedia("(max-width: 600px)").matches?10:20
+ for(let i=0;i<particles;i++){
   const bit=document.createElement('span')
   bit.style.left=(i*37%100)+'%'
   bit.style.width=9+(i*7%13)+'px'

@@ -9,7 +9,7 @@ function initFeatures(){
  if(deployed&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify(tr('Offline mode unavailable')))
 }
 // Increment for each release with new notes, independently of cache rebuilds.
-const notesRelease='estedad-1'
+const notesRelease='avif-1'
 function showReleaseNotes(){
  const popup=$('#releaseNotes')
  if(!deployed||!remote||remote.notesSeen||document.hidden||document.querySelector('dialog[open]'))return

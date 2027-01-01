@@ -1,12 +1,37 @@
 const base=self.registration.scope
 const prefix='mapril:'+base+':'
 const key=prefix+'BUILD_VERSION'
-const assets=['./','index.html','styles.css','Estedad.woff2','Estedad-OFL.txt','phone.js','github.js','app.js','extras.js','offline.js','sessions.js','themes.js','kisses.js','adventures.js','themes.css','journal.js','features.js','icons/love/icon-192.png','icons/love/icon-1024.png','manifest.webmanifest'].map(path=>new URL(path,base).href)
-self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(cache=>cache.addAll(assets))))
+const bundles=['APP_SCRIPT','APP_STYLE'].map(file=>new URL(file,base).href)
+const documents=['./','index.html'].map(file=>new URL(file,base).href)
+const media=['Estedad.woff2','icons/love/icon-192.avif','icons/love/icon-1024.avif','manifest.webmanifest'].map(file=>new URL(file,base).href)
+const fallbacks=['icons/love/icon-192.webp','icons/love/icon-1024.webp','icons/love/icon-1024.png'].map(file=>new URL(file,base).href)
+const smallIcon=new URL('icons/love/icon-192.png',base).href
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(key)
+ await cache.addAll([...documents,...bundles,...media,smallIcon].map(url=>new Request(url,{cache:'no-cache'})))
+ // Cache the smaller fallback only where AVIF decoding isn't available.
+ try{
+  const sample=await cache.match(new URL('icons/love/icon-192.avif',base).href)
+  const bitmap=await createImageBitmap(await sample.blob())
+  bitmap.close()
+ }catch{await cache.addAll(fallbacks.slice(0,2))}
+})()))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==key).map(k=>caches.delete(k))))))
 self.addEventListener('fetch',e=>{
- if(e.request.method!=='GET'||!assets.includes(e.request.url))return
- e.respondWith(fetch(e.request).catch(async()=> (await caches.open(key)).match(e.request)))
+ const req=e.request,url=req.url
+ if(req.method!=='GET')return
+ if(documents.includes(url)){
+  e.respondWith(fetch(req,{cache:'no-cache'}).catch(()=>caches.match(req,{cacheName:key})))
+ }else if(bundles.includes(url)||media.includes(url)||url===smallIcon||fallbacks.includes(url)){
+  e.respondWith((async()=>{
+   const cache=await caches.open(key)
+   const saved=await cache.match(req)
+   if(saved)return saved
+   const response=await fetch(req)
+   if(response.ok)await cache.put(req,response.clone()).catch(()=>{})
+   return response
+  })())
+ }
 })
 
 // A notification tap only opens the PWA. Sending a reply always takes a user tap.

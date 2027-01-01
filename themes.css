@@ -6,7 +6,7 @@ html.romantic body::before,.themeCard::before{
  background-image:var(--wall,none);opacity:.1;background-size:110px;
 }
 html.romantic body::before{
- position:fixed;background-size:180px;
+ z-index:0;position:fixed;background-size:180px;
  mask-image:linear-gradient(90deg,black,transparent 42%,transparent 58%,black)
 }
 html.romantic main{background:linear-gradient(90deg,transparent,var(--paper) 12%,var(--paper) 88%,transparent)}
@@ -113,7 +113,7 @@ html[data-theme] #settings:hover{background:var(--tint)}
 .heartBurst svg:nth-child(even){fill:#ff9eac;width:14px;height:14px}
 @media screen and (prefers-reduced-motion:no-preference){
  html.romantic body::before{inset:-34px;animation:wallFloat 19s ease-in-out infinite alternate}
- html:not(.romantic) body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none;opacity:.1;background:radial-gradient(ellipse 28% 40% at 10% 22%,var(--sun),transparent),radial-gradient(ellipse 28% 44% at 88% 78%,var(--green),transparent);animation:softGlow 22s ease-in-out infinite alternate}
+ html:not(.romantic) body::before{content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;opacity:.1;background:radial-gradient(ellipse 28% 40% at 10% 22%,var(--sun),transparent),radial-gradient(ellipse 28% 44% at 88% 78%,var(--green),transparent);animation:softGlow 22s ease-in-out infinite alternate}
  .names svg.icon{animation:heartbeat 4s ease-in-out infinite}
  .print{animation:sway 6s ease-in-out infinite alternate}.print1{animation-delay:-4s}
  button,.row,#together{transition:background-color .2s,color .2s,box-shadow .25s,translate .23s,scale .18s}

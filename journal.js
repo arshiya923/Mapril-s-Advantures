@@ -26,7 +26,8 @@ function profile(n,frame='avatar'){
  const avatar=meta.people[n].avatar
  const custom=frame==='avatar'&&avatar&&avatar!==['🌷','🌿'][n]
  const size=frame==='avatar'?192:1024
- const image='<img alt="" class="duck'+n+'" src="icons/love/icon-'+size+'.png">'
+ const src='icons/love/icon-'+size
+ const image='<picture><source type="image/avif" srcset="'+src+'.avif"><source type="image/webp" srcset="'+src+'.webp"><img decoding="async" alt="" class="duck'+n+'" src="'+src+'.png"></picture>'
  return '<span aria-hidden="true" class="'+frame+'">'+(custom?esc(avatar):image)+'</span>'
 }
 function newMeta(){
