@@ -256,7 +256,7 @@ function applyPrefs(){
  const root=document.documentElement
  root.lang=persian?'fa':'en';root.dir=persian?'rtl':'ltr'
  themes.refresh()
- for(const node of document.querySelectorAll('#date,.hero h1,#menu button,#add button,nav button,.sort option,#filters span,#ideas button,#accountTitle,#credentials label,#credentials span,#deviceNote,#forget,#disconnect,footer button')){
+ for(const node of document.querySelectorAll('#date,.hero h1,#menu button,#add button,nav button,.sort option,#filters span,#ideas button,#credentials label,#forget,#disconnect,footer button')){
   for(const child of node.childNodes)if(child.nodeType===3&&child.nodeValue.trim()){
    if(!labels.has(child))labels.set(child,child.nodeValue.trim())
    child.nodeValue=tr(labels.get(child))

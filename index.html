@@ -7,13 +7,14 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/love/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/love/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/love/favicon-48.png">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="themes.css">
 
 <header>
-<div class="brand"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#b64c50" d="M18 39C15 35 2 24 2 17a16 16 0 1 1 32 0c0 8-13 19-16 22Z"/><path fill="#fff6e8" d="M18 25C-1 12 14 6 18 13c5-7 19-1 0 12Z"/></svg>Mapril’s Advantures</div>
+<div class="brand"><img src="icons/love/icon-192.png" width="38" height="38" alt="">Mapril’s Advantures</div>
 <div class="tools">
 <button class="storage" id="connect" title="Open our shared list"><i data-icon="db"></i><span id="status">Shared list</span></button>
 <button id="more" class="square" aria-label="Backup options" aria-expanded="false" aria-controls="menu"><i data-icon="dots"></i></button>
@@ -89,15 +90,24 @@
 <section id="other" hidden></section>
 </main>
 <dialog><h2 id="heading"></h2><p></p><input aria-label="Adventure title" maxlength="500" dir="auto"><div class="actions"><button>Cancel</button><button class="primary"></button></div></dialog>
+<dialog id="install" aria-labelledby="installTitle">
+<img src="icons/love/icon-192.png" width="64" height="64" alt="">
+<h2 id="installTitle">Install Mapril’s Club</h2>
+<p>Open Mapril from your Home Screen to sign in.</p>
+<ol>
+<li>Open this page in <strong>Safari</strong> and tap <strong>Share</strong> <svg width="18" height="20" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8H3v12h14V8h-3M10 14V2m-4 4 4-4 4 4"/></svg>.</li>
+<li>Choose <strong>Add to Home Screen</strong>.</li>
+<li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
+<li>Tap the <strong>Mapril</strong> icon on your Home Screen.</li>
+</ol>
+</dialog>
 <dialog id="account" aria-labelledby="accountTitle">
+<img class="clubIcon" src="icons/love/icon-192.png" width="76" height="76" alt="">
 <h2 id="accountTitle">Our shared list</h2>
 <p id="connected"></p>
 <div id="credentials" hidden>
 <label>Phone number<input id="phone" type="tel" dir="ltr" autocomplete="username" placeholder="+1 202 555 0123"></label>
 <label>Password<input id="passphrase" type="password" autocomplete="current-password" placeholder="Your personal password"></label>
-<label class="device-option"><input id="remember" type="checkbox" checked><span>Stay signed in for 5 years</span></label>
-<small id="deviceNote">Anyone using this browser can open your list.</small>
-<label class="device-option"><input id="keep" type="checkbox"><span>Keep an encrypted offline copy on this device</span></label>
 </div>
 <button id="forget" hidden>Remove offline copy</button>
 <p id="problem" role="alert"></p>

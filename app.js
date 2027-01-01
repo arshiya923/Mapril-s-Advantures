@@ -76,11 +76,14 @@ function merge(items,after){
 }
 let remote=null, busy=false
 const deployed=document.documentElement.hasAttribute('data-shared')
+const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const installRequired=deployed&&ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches
 const phoneInput=$('#phone')
 const passphrase=$('#passphrase')
 const account=$('#account')
 const mode=$('#mode')
 function switchView(){
+ document.documentElement.classList.toggle('signed-in',!!remote)
  $('dialog input').value=''
  $('dialog .primary').onclick=null
  clearTimeout(timer)
@@ -102,8 +105,6 @@ function lock(value){
  $('main').inert=value
  phoneInput.disabled=value
  passphrase.disabled=value
- $('#remember').disabled=value
- $('#keep').disabled=value
  $('#forget').disabled=value
  $('#closeAccount').disabled=value
  $('#openRepo').disabled=value
@@ -170,19 +171,19 @@ async function sync(update,after){
 }
 $('#connect').onclick=()=>{
  $('#disconnect').hidden=!remote
- $('#connected').textContent=remote?'Changes sync every 30 seconds while the page is visible. Lock the list when you’re finished.':deployed?'Enter your number with the country code and your own password.':'Shared access is available on the GitHub Pages site after deployment. You can use the local list here.'
- if(persian)$('#connected').textContent=remote?'وقتی صفحه باز است، تغییرات هر ۳۰ ثانیه بررسی می‌شوند.':deployed?'شماره تلفن با کد کشور و گذرواژه شخصی خود را وارد کنید.':'فهرست مشترک در نسخه گیت‌هاب در دسترس است.'
+ const login=deployed&&!remote
+ $('#accountTitle').textContent=login?"Mapril's Club":tr('Our shared list')
+ $('#connected').hidden=login
+ $('#connected').textContent=deployed?'':tr('Shared access is available on the GitHub Pages site after deployment.')
+ $('#closeAccount').hidden=login
  $('#forget').hidden=!remote?.sharedList.store||remote.sharedList.offlineOnly||!!remote.sharedList.store.saved?.dirty
- $('#remember').checked=true
  if(remote){
   $('#connected').textContent=remote.remembered?tr('Signed in until')+' '+displayDate(day(new Date(remote.remembered.expires))):tr('Only signed in for this tab.')
  }
- $('#keep').checked=false
- $('#keep').parentElement.hidden=!navigator.onLine
  $('#credentials').hidden=!!remote||!deployed
  $('#openRepo').hidden=!deployed||!!remote?.sharedList.offlineOnly||!!remote?.conflict
  $('#openRepo').textContent=tr(remote?'Refresh':'Unlock')
- $('#closeAccount').textContent=tr(remote||!deployed?'Close':'Use local list')
+ $('#closeAccount').textContent=tr('Close')
  $('#problem').textContent=''
  account.showModal()
  if(!remote&&deployed)phoneInput.focus()
@@ -191,7 +192,7 @@ dialog.onclose=()=>{$('dialog input').value='';$('dialog .primary').onclick=null
 account.onclose=()=>{phoneInput.value='';passphrase.value=''}
 phoneInput.onkeydown=e=>{if(e.key==='Enter')passphrase.focus()}
 passphrase.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#openRepo').click()}
-account.oncancel=e=>{if(busy)e.preventDefault()}
+account.oncancel=e=>{if(busy||deployed&&!remote)e.preventDefault()}
 $('#closeAccount').onclick=()=>{if(!busy)account.close()}
 $('#forget').onclick=async()=>{
  try{
@@ -272,13 +273,16 @@ function unavailable(){
  mode.textContent='Local storage unavailable'
  notify('Allow browser storage and reload to use Mapril’s Advantures.')
 }
-try{
+if(installRequired){
+ $('#install').oncancel=e=>e.preventDefault()
+ $('#install').showModal()
+}else try{
  const open=indexedDB.open('daymark:'+new URL('.',location.href).pathname,1)
  open.onupgradeneeded=()=>open.result.createObjectStore('lists')
  open.onsuccess=()=>{db=open.result;if(deployed)resumeSession();else save()}
  open.onerror=()=>{unavailable();if(deployed)resumeSession()}
 }catch{queueMicrotask(()=>{unavailable();if(deployed)resumeSession()})}
-window.addEventListener('focus',()=>{if(!restoring&&(db||remote)&&!dialog.open&&!account.open&&!panel.open&&!themes.open)save()})
+window.addEventListener('focus',()=>{if((!deployed||remote)&&!restoring&&(db||remote)&&!dialog.open&&!account.open&&!panel.open&&!themes.open)save()})
 tabs.forEach((button,i)=>button.onclick=()=>{filter=i;render()})
 $('.sort select').onchange=e=>{$('#sortLabel').textContent=e.target.value;render()}
 $('#add').onsubmit=e=>{

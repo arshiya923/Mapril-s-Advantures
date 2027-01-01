@@ -35,10 +35,6 @@ function sessionRecord(change){
  })
 }
 async function rememberLogin(session){
- if(!$('#remember').checked){
-  if(await sessionRecord())await removeSession()
-  return true
- }
  const client=session.sharedList
  if(!db||!client.key||client.key.extractable)return false
  const expiry=new Date()
@@ -81,12 +77,11 @@ async function endSession(expired=false,external=false){
   notify('Could not remove this session. Clear site data on this device.')
  }finally{
   lock(false)
-  if(db)save()
-  else unavailable()
+  if(!deployed&&db)save()
  }
- if(expired){
+ if(deployed){
   $('#connect').click()
-  $('#problem').textContent=tr('Session ended. Sign in again.')
+  if(expired)$('#problem').textContent=tr('Session ended. Sign in again.')
  }
 }
 async function checkSession(){
@@ -107,7 +102,7 @@ async function openSnapshot(session){
  return snapshot
 }
 async function resumeSession(showLogin=true){
- if(!deployed||remote||busy||restoring)return
+ if(!deployed||installRequired||remote||busy||restoring)return
  restoring=true
  lock(true)
  let saved,problem=''
@@ -133,8 +128,7 @@ async function resumeSession(showLogin=true){
   restoring=false
   lock(false)
   if(!remote){
-   if(db)save()
-   if(showLogin&&navigator.onLine){
+   if(showLogin){
     $('#connect').click()
     $('#problem').textContent=tr(problem)
    }else if(problem)notify(tr(problem))

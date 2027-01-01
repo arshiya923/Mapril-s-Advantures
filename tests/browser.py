@@ -85,19 +85,37 @@ def add(p,title):
     p.get_by_text(title,exact=True).wait_for()
 
 with tempfile.TemporaryDirectory() as temp:
-    for asset in ('index.html','styles.css','world.svg','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icon.svg','icon-192.png','icon-512.png','phone.js','app.js','github.js'):
-        shutil.copy(root/asset,temp)
+    for asset in ('index.html','styles.css','world.svg','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
+        (Path(temp)/asset).parent.mkdir(exist_ok=True,parents=True)
+        shutil.copy(root/asset,Path(temp)/asset)
     env = dict(os.environ,USER_1_PHONE=phone,USER_1_PASSWORD=password,USER_2_PHONE=other,USER_2_PASSWORD=second,MAPRIL_TOKEN=token,DATA_REPO=repo)
     subprocess.run(['node',root/'scripts/build.mjs'],cwd=temp,env=env,check=True)
     public = Path(temp)/'dist'
-    for asset in public.iterdir():
+    for asset in public.rglob('*'):
+        if asset.is_dir(): continue
         assert not any(s.encode() in asset.read_bytes() for s in (phone,other,password,second,token,repo))
     server = ThreadingHTTPServer(('127.0.0.1',0), partial(SimpleHTTPRequestHandler,directory=str(public)))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     url = 'http://127.0.0.1:%d/' % server.server_port
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
+        for ua,standalone in [('iPhone',False),('Macintosh',False),('iPhone',True)]:
+            ios=browser.new_page(user_agent=ua,viewport={'width':375,'height':720})
+            ios.set_default_timeout(4500)
+            ios.add_init_script("Object.defineProperties(navigator,{platform:{value:'MacIntel'},maxTouchPoints:{value:5},standalone:{value:"+json.dumps(standalone)+"}})")
+            ios.goto(url)
+            ios.wait_for_selector('#phone' if standalone else '#install')
+            ios.keyboard.press('Escape')
+            assert ios.is_visible('#phone')==standalone
+            assert ios.is_visible('#install')!=standalone
+            assert ios.evaluate('document.documentElement.scrollWidth')==375
+            ios.close()
         p = page(browser,url,390)
+        assert p.inner_text('#accountTitle')=="Mapril's Club"
+        assert p.locator('#remember,#keep').count()==0 and not p.is_visible('#closeAccount')
+        assert p.eval_on_selector('main','el=>getComputedStyle(el).filter.includes("blur")')
+        assert p.eval_on_selector('.clubIcon','el=>el.naturalWidth===192 && el.offsetWidth>0')
+        assert p.eval_on_selector('.brand img','el=>el.naturalWidth===192')
         unlock(p,'wrong')
         p.get_by_text('Check your phone number and password.').wait_for()
         unlock(p,password,other)
@@ -108,9 +126,8 @@ with tempfile.TemporaryDirectory() as temp:
         unlock(p)
         p.get_by_text('requires a private repository',exact=False).wait_for()
         private = True
-        p.click('#closeAccount')
-        add(p,'Keep local')
-        p.click('#connect')
+        p.keyboard.press('Escape')
+        assert p.is_visible('#phone')
         unlock(p)
         p.wait_for_selector('#account',state='hidden')
         choose(p,'22')
@@ -191,7 +208,7 @@ with tempfile.TemporaryDirectory() as temp:
         q.wait_for_selector('.badges')
         p.click('#connect')
         p.click('#disconnect')
-        p.get_by_text('Keep local',exact=True).wait_for()
+        p.wait_for_selector('#phone')
         assert not p.input_value('#passphrase') and not p.input_value('#phone')
         q.reload()
         q.get_by_text('Tokyo',exact=True).wait_for()
@@ -213,7 +230,14 @@ with tempfile.TemporaryDirectory() as temp:
         p.evaluate('navigator.serviceWorker.ready.then(() => true)')
         p.context.set_offline(True)
         p.reload()
-        p.get_by_text('Keep local',exact=True).wait_for()
+        p.wait_for_selector('#phone')
+        unlock(p)
+        p.get_by_text('Tokyo',exact=True).wait_for()
+        p.close()
+        p=browser.new_page()
+        p.goto((root/'index.html').as_uri())
+        p.wait_for_selector('#empty')
+        add(p,'Keep local')
         add(p,'Offline adventure')
         p.click('#more')
         with p.expect_download() as download:
@@ -249,7 +273,6 @@ with tempfile.TemporaryDirectory() as temp:
         p.context.set_offline(False)
         # Independent encrypted snapshot, offline unlock and replay.
         r=page(browser,url,390)
-        r.check('#keep')
         unlock(r)
         choose(r,'14')
         r.wait_for_selector('.entry')
@@ -359,11 +382,6 @@ with tempfile.TemporaryDirectory() as temp:
         tab.reload()
         tab.wait_for_selector('#passphrase')
         assert not tab.evaluate('sessionRecord()')
-        tab.uncheck('#remember')
-        unlock(tab)
-        tab.wait_for_selector('.entry')
-        tab.reload()
-        tab.wait_for_selector('#passphrase')
         unlock(tab)
         tab.wait_for_selector('.entry')
         twin=ctx.new_page()

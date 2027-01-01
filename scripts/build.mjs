@@ -1,3 +1,4 @@
+import { relative, join, sep } from 'node:path'
 import { createHash, randomBytes, pbkdf2Sync, createCipheriv } from 'node:crypto'
 import { readFile, writeFile, mkdir, copyFile, readdir } from 'node:fs/promises'
 
@@ -7,7 +8,7 @@ const { MAPRIL_TOKEN: token, DATA_REPO: repo } = process.env
 const users = [1,2].map(n => {
   const phone = normalizePhone(process.env['USER_'+n+'_PHONE'])
   const password = process.env['USER_'+n+'_PASSWORD']
-  if (!password || password.trim().length < 8) throw Error('Each user needs a unique random password of at least 20 characters.')
+  if (!password || password.trim().length < 8) throw Error('Each user needs a unique random password of at least 8 characters.')
   return {phone,password}
 })
 if (users[0].phone === users[1].phone || users[0].password === users[1].password)
@@ -30,15 +31,17 @@ const entries = users.map(({phone,password},partner) => {
 const vault = {version:2, entries}
 const sensitive = [token,repo,...users.flatMap(user => [user.phone,user.password])]
 
-await mkdir('dist',{recursive:true})
-const assets = ['index.html','styles.css','world.svg','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icon.svg','icon-192.png','icon-512.png','phone.js','github.js','app.js','vault.json']
+await mkdir('dist/icons/love',{recursive:true})
+const assets = ['index.html','styles.css','world.svg','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','github.js','app.js','vault.json']
 const html = await readFile('index.html','utf8')
 await writeFile('dist/index.html',html.replace('<html lang="en">','<html lang="en" data-shared>'))
 for (const asset of assets.slice(1,-1)) await copyFile(asset,'dist/'+asset)
 const worker = await readFile('sw.js','utf8')
 await writeFile('dist/sw.js',worker.replace('BUILD_VERSION',randomBytes(8).toString('hex')))
 await writeFile('dist/vault.json', JSON.stringify(vault))
-for (const name of await readdir('dist')) {
+for (const entry of await readdir('dist',{recursive:true,withFileTypes:true})) {
+  if(entry.isDirectory())continue
+  const name=relative('dist',join(entry.parentPath,entry.name)).split(sep).join('/')
   if (!assets.includes(name)) throw Error('Unexpected deployment file. Build in a clean directory.')
   const content = await readFile('dist/'+name,'utf8')
   if (sensitive.some(value => content.includes(value))) throw Error('Plaintext credential detected. Deployment stopped.')

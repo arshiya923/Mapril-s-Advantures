@@ -29,7 +29,7 @@ async function unlockRepository(number,password,remembered=null) {
   }
   const {key,config}=result
   const partner=results.indexOf(result)
-  const create=!remembered&&$('#keep').checked
+  const create=!remembered&&!!db
   const store=await deviceStore(material,partner,create,config.repo,remembered?.offlineKey)
   if(create&&!store)throw Error(tr('This browser already has a copy for different credentials.'))
   if(remembered?.offlineKey&&!store&&await deviceRecord(partner))throw new SessionInvalid()
