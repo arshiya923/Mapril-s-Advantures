@@ -108,24 +108,21 @@ html[data-theme] #settings:hover{background:var(--tint)}
 #themeCards .themeCard .scene{margin-top:auto}
 #themeCards .themeCard[hidden]{display:none}
 
-#profiles svg.icon{width:15px;height:15px;stroke-width:2.2;color:var(--muted)}
 .heartBurst{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
 .heartBurst svg.icon{position:absolute;top:-9px;left:-9px;fill:#ef6281;stroke:#fff4f6;stroke-width:1}
 .heartBurst svg:nth-child(even){fill:#ff9eac;width:14px;height:14px}
 @media screen and (prefers-reduced-motion:no-preference){
  html.romantic body::before{inset:-34px;animation:wallFloat 19s ease-in-out infinite alternate}
  html:not(.romantic) body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none;opacity:.1;background:radial-gradient(ellipse 28% 40% at 10% 22%,var(--sun),transparent),radial-gradient(ellipse 28% 44% at 88% 78%,var(--green),transparent);animation:softGlow 22s ease-in-out infinite alternate}
- .loveStamp svg.icon{animation:heartbeat 4s ease-in-out infinite}
- .loveStamp:after{animation:twinkle 3.5s ease-in-out infinite}
+ .names svg.icon{animation:heartbeat 4s ease-in-out infinite}
+ .print{animation:sway 6s ease-in-out infinite alternate}.print1{animation-delay:-4s}
  button,.row,#together{transition:background-color .2s,color .2s,box-shadow .25s,translate .23s,scale .18s}
  button svg.icon,.avatar{transition:rotate .35s,scale .25s,translate .25s}
  button:active:not(:disabled){scale:.97}
  @media(hover:hover){
-  :is(#settings,#pages button,.primary,#ideas button,#profiles,.heart,.partners button):enabled:hover{translate:0 -2px;box-shadow:0 5px 14px color-mix(in srgb,var(--green) 13%,transparent)}
+  :is(#settings,.primary,#ideas button,.heart):enabled:hover{translate:0 -2px;box-shadow:0 5px 14px color-mix(in srgb,var(--green) 13%,transparent)}
   #settings:hover svg{rotate:60deg}
-  #profiles:hover svg{translate:0 2px}
-  #profiles:hover .avatar,.partners button:hover .avatar{rotate:-10deg;scale:1.12}
-  #pages button:hover svg,.heart:hover svg{scale:1.18}
+  .heart:hover svg{scale:1.18}
   .heart:hover svg{fill:#ed6584;stroke:#ed6584}
   #together:hover{box-shadow:0 6px 22px #bc53641c;translate:0 -2px}
  }
@@ -134,3 +131,5 @@ html[data-theme] #settings:hover{background:var(--tint)}
 @keyframes softGlow{from{transform:translate3d(-5%,-6%,0)}to{transform:translate3d(7%,7%,0)}}
 @keyframes heartbeat{0%,16%,30%,100%{scale:1}9%{scale:1.17}23%{scale:1.09}}
 @keyframes twinkle{0%,100%{scale:.76;opacity:.65}50%{scale:1.13;opacity:1}}
+
+@keyframes sway{from{translate:0 -1.5px}to{translate:0 1.5px}}

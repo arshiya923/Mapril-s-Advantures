@@ -34,10 +34,10 @@ async function unlockRepository(number,password,remembered=null) {
   if(create&&!store)throw Error(tr('This browser already has a copy for different credentials.'))
   if(remembered?.offlineKey&&!store&&await deviceRecord(partner))throw new SessionInvalid()
   if(store){store.loginSalt=vault.entries[partner].salt;store.since=config.since||''}
-  return Object.assign(repositoryClient(config),{partner,store,key,since:config.since})
+  return Object.assign(repositoryClient(config,store),{partner,store,key,since:config.since})
 }
 
-function repositoryClient({repo,token}) {
+function repositoryClient({repo,token},store) {
   if (!/^[a-z0-9-]+\/[a-z0-9_-][a-z0-9_.-]*$/i.test(repo)) throw Error('Invalid repository configuration.')
   const root = 'https://api.github.com/repos/' + repo
   const path = '/contents/mapril.json'
@@ -69,14 +69,20 @@ function repositoryClient({repo,token}) {
   }
   // Keep photos in the unlocked session only. Each upload uses an immutable filename.
   const byFile=new Map(), byImage=new Map()
-  const keys=['cover','before','after']
+  function* photoSlots(item){
+    yield [item,'cover']
+    if(item.photos!==undefined){
+      if(!Array.isArray(item.photos))throw Error('Invalid photos')
+      for(let i=0;i<item.photos.length;i++)yield [item.photos,i]
+    }
+  }
   function remember(name,url){
     byFile.set(name,url)
     byImage.set(url,name)
   }
   async function photosFromRepo(data){
     if(data.version!==2||!Array.isArray(data.tasks))return
-    for(const item of data.tasks)for(const key of keys){
+    for(const task of data.tasks)for(const [item,key] of photoSlots(task)){
       const name=item[key]
       if(!name||validPhoto(name))continue
       if(!/^photos\/[0-9a-f-]{36}\.jpg$/.test(name))throw Error('Invalid photo reference.')
@@ -91,51 +97,77 @@ function repositoryClient({repo,token}) {
     }
   }
   async function photosToRepo(rows){
-    const result=rows.map(row=>({...row}))
-    for(const item of result)for(const key of keys){
+    const result=rows.map(row=>row.photos?{...row,photos:row.photos.slice()}:{...row})
+    for(const task of result)for(const [item,key] of photoSlots(task)){
       const url=item[key]
       if(!url)continue
       if(!validPhoto(url)||url.length>1200000)throw Error('Invalid or oversized image.')
       if(!byImage.has(url)){
         const name='photos/'+crypto.randomUUID()+'.jpg'
-        await request('/contents/'+name,{message:'Add a memory photo',content:url.split(',')[1]})
+        await request('/contents/'+name,{message:'Add an adventure photo',content:url.split(',')[1]})
         remember(name,url)
       }
       item[key]=byImage.get(url)
     }
     return result
   }
+  // Remove only retired fields. Preserve unknown keys, original cover paths and list data.
+  function retireSections(data){
+    if(data.version!==2||!data.meta||!Array.isArray(data.tasks)||store?.saved?.dirty)return null
+    let modified=false
+    function strip(record,fields){
+      for(const field of fields)if(Object.hasOwn(record,field)){
+        delete record[field]
+        modified=true
+      }
+    }
+    strip(data.meta,['letters','goals','awards','history'])
+    for(const task of data.tasks)strip(task,['first','random','before','after','rating0','rating1','reflection0','reflection1','favorite','again0','again1'])
+    return modified?JSON.stringify(data):null
+  }
+  let checked=false
   return async function sharedList(payload,watch) {
     // Only revalidate the file on idle checks. Always verify privacy before writes.
     let changed
     if(watch){
       if(Date.now()<retryAt)throw Error('Waiting for GitHub')
-      const etag=validator?.sha===watch.sha?validator?.etag:null
+      const etag=checked&&validator?.sha===watch.sha?validator?.etag:null
       changed=await request(path,null,etag)
-      if(changed===unchanged||(changed&&changed.sha===watch.sha))return {sha:watch.sha}
+      if(changed===unchanged||(checked&&changed&&changed.sha===watch.sha))return {sha:watch.sha}
     }
     const info = await request('')
     if (info.private !== true) throw Error('Sharing requires a private repository.')
     if (!payload) {
       const file = watch?changed:await request(path)
       if (!file) return {sha:null,rows:[],meta:newMeta()}
+      let snapshot,cleaned
       try {
         if (file.type!=='file'||file.encoding!=='base64'||!file.sha) throw Error()
         const bytes = Uint8Array.from(atob(file.content), c=>c.charCodeAt(0))
         const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
+        cleaned=retireSections(data)
         await photosFromRepo(data)
         const {rows,meta}=readBook(data)
-        return {sha:file.sha,rows,meta}
+        snapshot={sha:file.sha,rows,meta}
       } catch {
         throw Error('Could not open the list or one of its photos. The files were left unchanged.')
       }
+      if(cleaned&&!store?.saved?.dirty){
+        const saved=await writeList(cleaned,file.sha,'Remove retired sections from Mapril')
+        snapshot.sha=saved.sha
+      }
+      checked=true
+      return snapshot
     }
-    const bytes = new TextEncoder().encode(JSON.stringify(book(await photosToRepo(payload.tasks),payload.meta)))
+    return writeList(JSON.stringify(book(await photosToRepo(payload.tasks),payload.meta)),payload.sha,'Update our bucket list')
+  }
+  async function writeList(json,sha,message){
+    const bytes = new TextEncoder().encode(json)
     if (bytes.length>950000) throw Error('List too large to sync. Export a backup.')
     let binary = ''
     for (let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
-    const body = {message:'Update our bucket list', content:btoa(binary)}
-    if (payload.sha) body.sha=payload.sha
+    const body = {message, content:btoa(binary)}
+    if (sha) body.sha=sha
     const result = await request(path,body)
     return {sha:result.content.sha}
   }

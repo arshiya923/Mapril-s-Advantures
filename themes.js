@@ -28,7 +28,7 @@ const schemes=[
 })
 function vars(t){
  const {ink,paper,accent,sun,night}=t
- return '--ink:'+ink+';--paper:'+paper+';--green:'+accent+';--sun:'+sun+';--on:'+(night?paper:'#fff')+';--surface:color-mix(in srgb,var(--paper),'+(night?'var(--ink) 6%':'white 72%')+');--line:color-mix(in srgb,var(--paper),var(--ink) 17%);--tint:color-mix(in srgb,var(--paper),var(--green) 13%);--muted:color-mix(in srgb,var(--paper),var(--ink) 76%);color-scheme:'+(night?'dark':'light')
+ return '--portrait-hue:'+t.far+';--portrait-edge:'+t.mid+';--ink:'+ink+';--paper:'+paper+';--green:'+accent+';--sun:'+sun+';--on:'+(night?paper:'#fff')+';--surface:color-mix(in srgb,var(--paper),'+(night?'var(--ink) 6%':'white 72%')+');--line:color-mix(in srgb,var(--paper),var(--ink) 17%);--tint:color-mix(in srgb,var(--paper),var(--green) 13%);--muted:color-mix(in srgb,var(--paper),var(--ink) 76%);color-scheme:'+(night?'dark':'light')
 }
 function scene(t,hero=false){
  const {sun,far,mid,near,front,paper,night,accent}=t

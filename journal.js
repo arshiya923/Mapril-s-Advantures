@@ -7,17 +7,17 @@ const panel=document.querySelector('#panel')
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
 const day=(date=new Date())=>new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10)
-const me=()=>remote?.sharedList.partner??localUser
+const me=()=>remote?.sharedList.partner??0
 const who=(n)=>meta.people[n]?.nickname||tr(meta.people[n]?.name||'Together')
-const displayDate=d=>d?new Intl.DateTimeFormat(persian?'fa-IR':'en-GB',{calendar:jalali?'persian':'gregory',dateStyle:'medium'}).format(new Date(d+'T12:00:00')):''
+const displayDate=d=>d?new Intl.DateTimeFormat(persian?'fa-IR':'en-GB',{calendar:'persian',year:'numeric',month:'long',day:'numeric'}).format(new Date(d+'T12:00:00')):''
 const interests=t=>[t.like0,t.like1]
 const match=t=>t.like0&&t.like1
 const concealed=t=>t.reveal>day()&&t.author!==me()
 const profile=n=>'<span class="avatar">'+esc(meta.people[n].avatar)+'</span>'
 function newMeta(){
- return {people:[{name:'Partner 1',nickname:'',avatar:'🌷'},{name:'Partner 2',nickname:'',avatar:'🌿'}],since:'',currency:'USD',letters:[],awards:[],goals:[],history:[]}
+ return {people:[{name:'Partner 1',nickname:'',avatar:'🌷'},{name:'Partner 2',nickname:'',avatar:'🌿'}],since:'',currency:'USD'}
 }
-let meta=newMeta(),localUser=0,page='List'
+let meta=newMeta()
 function newAdventure(title,id=uid()){
  return {title,id,author:me(),created:Date.now(),done:false,star:false,category:'Other',stage:'Dreaming',priority:'Normal',season:'Any season',like0:false,like1:false}
 }
@@ -33,14 +33,6 @@ function readBook(data){
   for(const [n,user] of details.people.entries()){
    for(const k of Object.keys(user))if(typeof m.people[n][k]==='string')user[k]=m.people[n][k].slice(0,40)
    if(themes.valid(m.people[n].theme))user.theme=m.people[n].theme
-  }
-  for(const k of ['letters','goals','history']){
-   if(!Array.isArray(m[k])||!m[k].every(e=>e&&typeof e.text==='string'&&typeof e.date==='string'&&(k==='goals'?/^\d{4}-\d{2}$/.test(e.date):isDate(e.date))&&[0,1].includes(e.author)))throw Error('Invalid journal')
-   details[k]=m[k]
-  }
-  if(m.awards!==undefined){
-   if(!Array.isArray(m.awards)||m.awards.some(a=>!a||typeof a.text!=='string'||typeof a.tag!=='string'||typeof a.category!=='string'||!Number.isSafeInteger(a.target)||a.target<1))throw Error('Invalid award')
-   details.awards=m.awards
   }
   if(typeof m.since==='string'&&isDate(m.since))details.since=m.since
   if(typeof m.currency==='string')details.currency=m.currency.slice(0,10)
@@ -58,9 +50,13 @@ function readBook(data){
    delete row.comment0
    delete row.comment1
    row.author=[0,1].includes(t.author)?t.author:null
-   for(const key of ['like0','like1','first','random'])row[key]=t[key]===true
+   for(const key of ['like0','like1'])row[key]=t[key]===true
    for(const key of ['date','finished','reveal'])if(row[key]&&!isDate(row[key]))throw Error('Invalid date')
-   for(const key of ['cover','before','after'])if(validPhoto(t[key]))row[key]=t[key]
+   if(validPhoto(t.cover))row.cover=t.cover
+   if(t.photos!==undefined){
+    if(!Array.isArray(t.photos)||!t.photos.every(validPhoto))throw Error('Invalid photos')
+    row.photos=t.photos.slice()
+   }
    if(!categories.includes(row.category))row.category='Other'
   }
   if(t.done)row.stage='Experienced'
@@ -69,19 +65,10 @@ function readBook(data){
  })
  return {rows,meta:details}
 }
-const adventureFields='description category tags location city country lat lon budget date stage difficulty season priority links checklist notes0 notes1 comment0 comment1 duration venue mood distance reveal finished spent costDetails rating0 rating1 reflection0 reflection1 favorite again0 again1 saved0 saved1 target'.split(' ')
+const adventureFields='description category tags location city country lat lon budget date stage difficulty season priority links checklist notes0 notes1 comment0 comment1 duration venue mood distance reveal finished spent costDetails saved0 saved1 target'.split(' ')
 function isDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))}
 function mutate(update,rows,details){
- if(update.themeOnly)return update(rows,details)
- const old=new Map(rows.map(t=>[t.id,JSON.stringify(t)]))
- const result=update(rows,details)
- const changed=result.find(t=>old.get(t.id)!==JSON.stringify(t))
- let text=tr('Updated our journal')
- if(result.length<old.size)text=tr('Removed adventures')
- if(changed)text=(old.has(changed.id)?tr('Updated'):tr('Added'))+' · '+(changed.reveal>day()?tr('Surprise'):changed.title)
- details.history.unshift({date:day(),author:me(),text})
- details.history.length=Math.min(details.history.length,60)
- return result
+ return update(rows,details)
 }
 function options(values,selected){
  return values.map(v=>'<option value="'+esc(v)+'" '+(selected===v?'selected':'')+'>'+esc(tr(v))+'</option>').join('')
@@ -94,15 +81,13 @@ function field(obj,key,label,type='text',extra=''){
  '<input type="'+type+'" value="'+val+'"'+props+(type==='checkbox'&&obj[key]?' checked':'')+'>'
  return '<label class="'+(type==='textarea'?'wide':type==='checkbox'?'tick':'')+'">'+esc(tr(label))+control+'</label>'
 }
-function group(title,body,open=false){
- return '<details '+(open?'open':'')+'><summary>'+esc(tr(title))+'</summary><div class="grid">'+body+'</div></details>'
-}
 function showPanel(title,body,onSave,saveText='Save'){
- panel.innerHTML='<form id="editor"><div class="line"><h2 id="panelTitle">'+(title==='Our profiles'?icon('people'):title==='Preferences'?icon('gear'):'')+esc(tr(title))+'</h2><button type="button" id="cancel" aria-label="Close">×</button></div>'+body+
+ panel.innerHTML='<form id="editor"><div class="line"><h2 id="panelTitle">'+(title==='Preferences'?icon('gear'):'')+esc(tr(title))+'</h2><button type="button" id="cancel" aria-label="Close">×</button></div>'+body+
  '<p role="alert" id="formError"></p>'+(onSave?'<div class="actions"><button class="primary">'+esc(tr(saveText))+'</button></div>':'')+'</form>'
  $('#cancel').onclick=()=>panel.close()
  const form=$('#editor')
  enableSolarInputs(form)
+ enhanceMenus(form)
  form.addEventListener('invalid',e=>{
   const section=e.target.closest('details')
   if(section)section.open=true
@@ -120,22 +105,6 @@ function showPanel(title,body,onSave,saveText='Save'){
  panel.scrollTop=0
 }
 panel.onclose=()=>{if(!panel.open)panel.replaceChildren()}
-function editProfiles(){
- const n=me(),u=meta.people[n]
- const body='<div class="partners">'+meta.people.map((person,i)=>'<button type="button" data-user="'+i+'" aria-pressed="'+(n===i)+'" '+(remote&&n!==i?'disabled':'')+'>'+profile(i)+esc(who(i))+'</button>').join('')+'</div>'+
- '<div class="grid">'+
- field(u,'name','Name','text','required maxlength="32"')+field(u,'nickname','Nickname','text','maxlength="24"')+
- '</div>'
- showPanel('Our profiles',body,v=>{
-  if(!v.name.trim())throw Error(tr('Enter a name'))
-  panel.close()
-  save((rows,m)=>{
-   m.people[n]={...m.people[n],name:v.name.trim(),nickname:v.nickname.trim()}
-   return rows
-  })
- })
- for(const b of panel.querySelectorAll('[data-user]'))b.onclick=()=>{localUser=+b.dataset.user;render();editProfiles()}
-}
 function hasFilters(){return !!($('#query').value||$('#category').value||$('#matches').ariaPressed==='true'||[...$('#advanced').querySelectorAll('select')].some(s=>s.value))}
 function resetFilters(){
  $('#query').value=''
@@ -162,7 +131,7 @@ function adventureRow(t){
   return li
  }
  const liked=t['like'+me()]
- const label=[t.category==='Other'?'':tr(t.category),tr(t.stage),t.city||t.location,displayDate(t.date),t.priority==='High'?'↑ '+tr('High'):''].filter(Boolean).join(' · ')
+ const label=[t.category==='Other'?'':tr(t.category),tr(t.stage),costLevels.includes(t.budget)?t.budget:'',displayDate(t.date),t.priority==='High'?'↑ '+tr('High'):''].filter(Boolean).join(' · ')
  const lovers=interests(t).map((v,i)=>v?who(i):'').filter(Boolean)
  li.innerHTML='<button class="toggle">'+(t.done?icon('check'):'')+'</button>'+
  '<button class="entry">'+(t.cover?'<img alt="" src="'+t.cover+'">':'')+'<span><span class="task" dir="auto">'+esc(t.title)+'</span><small>'+esc(label)+'</small><small>'+
@@ -182,10 +151,6 @@ function adventureRow(t){
  b[5].onclick=()=>save(rows=>rows.filter(r=>r.id!==t.id),()=>notify(tr('Adventure deleted'),()=>merge([t])))
  return li
 }
-function photoField(t,k,label){
- return '<div class="photo"><label>'+esc(tr(label))+'<input type="file" accept="image/*" data-image="'+k+'"></label>'+
- (t[k]?'<img alt="" src="'+t[k]+'">'+field({},'remove'+k,'Remove','checkbox'):'')+'</div>'
-}
 async function compress(file){
  const bitmap=await createImageBitmap(file)
  const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height))
@@ -196,42 +161,33 @@ async function compress(file){
  bitmap.close()
  return canvas.toDataURL('image/jpeg',.71)
 }
-function editAdventure(item,scheduled){
- const t=item||newAdventure(input.value.trim()),n=me(),other=1-n
- if(!item&&scheduled){t.date=scheduled;t.stage='Scheduled'}
+const costLevels=['$','$$','$$$']
+function editAdventure(item){
+ const t=item||newAdventure(input.value.trim())
  const f=(...args)=>field(t,...args)
- const money=(k,l)=>f(k,l,'number','min="0" step="any"')
- const partnerText=key=>t[key+other]?'<p class="wide">'+esc(who(other))+' · '+esc(t[key+other])+'</p>':''
- const body='<p>'+esc(tr('Suggested by'))+' '+esc(who(t.author))+'</p>'+
+ const photos=[t.cover,...(t.photos||[])].filter(Boolean)
+ const costs=costLevels.map(level=>'<button type="button" dir="ltr" aria-pressed="'+(t.budget===level)+'">'+level+'</button>').join('')
+ let budget=t.budget||'', processing=false
+ const by=t.author===null?icon('heart'):profile(t.author)
+ const body='<p class="byline">'+esc(tr('Suggested by'))+' <bdi>'+esc(who(t.author))+'</bdi>'+by+'</p>'+
  '<div class="grid"><div class="wide">'+f('title','Adventure','text','maxlength="500" required dir="auto"')+'</div>'+
  f('category','Category',categories)+f('stage','Status',stages)+f('date','Target date','date')+f('priority','Priority',priorities)+
- f('description','Description','textarea')+f('tags','Tags','text','maxlength="150"')+money('budget','Estimated cost')+'</div>'+
- group('Place & cover',f('location','Location')+f('city','City')+f('country','Country')+money('distance','Distance (km)')+f('lat','Latitude','number','step="any" min="-90" max="90"')+f('lon','Longitude','number','step="any" min="-180" max="180"')+photoField(t,'cover','Cover image'))+
- group('Planning',f('difficulty','Difficulty',['','Easy','Moderate','Hard'])+f('season','Season',seasons)+f('venue','Setting',['','Indoor','Outdoor'])+f('mood','Mood',['','Romantic','Relaxed','Playful','Adventurous'])+money('duration','Minutes')+
- f('reveal','Surprise reveal','date')+'<small class="wide">'+esc(tr('Surprises are hidden in the app only. Both partners have repository access.'))+'</small>'+
- f('links','Links','textarea')+'<div class="wide" id="resources"></div>'+f('checklist','Checklist · one item per line','textarea')+'<div id="checks" class="wide"></div>'+
- f('notes'+n,'My notes (shared)','textarea')+partnerText('notes'))+
- group('Comments',discussion(t))+
- group('Savings',money('target','Savings target')+money('saved'+n,'My contribution')+'<progress class="wide" id="funded" max="100"></progress><p class="wide" id="balance"></p>')+
- group('Memory book',f('finished','Experienced on','date','max="'+day()+'"')+money('spent','Actual cost')+f('costDetails','Expense breakdown','textarea')+
- f('rating'+n,'My rating',['','1','2','3','4','5'])+f('again'+n,'Do it again?',['','Yes','Maybe','No'])+partnerText('rating')+partnerText('again')+
- f('favorite','Favorite moment','textarea')+f('reflection'+n,'My reflection','textarea')+partnerText('reflection')+
- f('first','Our first','checkbox')+photoField(t,'before','Before photo')+photoField(t,'after','After photo'),t.done)
+ f('description','Description','textarea')+f('tags','Tags','text','maxlength="150"')+
+ '<div class="costField" role="group" aria-labelledby="costLabel"><span id="costLabel">'+esc(tr('Estimated cost'))+'</span><div>'+costs+'</div></div>'+
+ '<div class="photoField wide"><span>'+esc(tr('Photos'))+'</span><div id="photoGrid"></div>'+
+ '<input type="file" id="photoFiles" accept="image/*" multiple hidden><button id="addPhotos" type="button">'+icon('plus')+esc(tr('Add photos'))+'</button></div></div>'
  showPanel(item?'Edit adventure':'New adventure',body,async(v,form)=>{
   if(!v.title.trim())throw Error(tr('Enter an adventure'))
-  if((v.lat==='')!==(v.lon===''))throw Error(tr('Enter both coordinates'))
-  if(v.reveal&&v.date&&v.reveal>v.date)throw Error(tr('Reveal the surprise by its target date.'))
   if(v.stage==='Scheduled'&&!v.date)throw Error(tr('Pick a target date'))
-  const draft={...t,...v,title:v.title.trim(),first:!!v.first,done:v.stage==='Experienced'}
-  if(v.reply.trim())draft.comments=[...(t.comments||[]),{text:v.reply.trim(),date:day(),author:n}]
-  delete draft.reply
-  draft.finished=draft.done?v.finished||day():''
-  for(const el of form.querySelectorAll('[data-image]')){
-   const k=el.dataset.image
-   if(v['remove'+k])delete draft[k]
-   if(el.files[0])draft[k]=await compress(el.files[0])
-   delete draft['remove'+k]
-  }
+  const draft={...t,...v,title:v.title.trim(),done:v.stage==='Experienced'}
+  if(processing)return
+  if(budget)draft.budget=budget
+  else delete draft.budget
+  draft.finished=draft.done?t.finished||day():''
+  if(photos.length)draft.cover=photos[0]
+  else delete draft.cover
+  if(photos.length>1)draft.photos=photos.slice(1)
+  else delete draft.photos
   if(!panel.open||form!==$('#editor'))return
   panel.close()
   save(rows=>{
@@ -239,43 +195,47 @@ function editAdventure(item,scheduled){
    if(i>=0)rows[i]=draft
    else if(!item)rows.push(draft)
    return rows
-  },()=>{if(!item){input.value='';filter=0;resetFilters();if(page==='Home'&&!draft.date)page='List'}})
+  },()=>{if(!item){input.value='';filter=0;resetFilters()}})
  })
- const fields=$('#editor').elements
- function balance(){
-  const sum=Number(fields['saved'+n].value)+Number(t['saved'+other]||0)
-  const goal=Number(fields.target.value)
-  $('#funded').value=goal?Math.min(100,100*sum/goal):0
-  $('#balance').textContent=who(other)+' · '+(t['saved'+other]||0)+' — '+tr('Together')+' '+sum.toLocaleString()+' / '+goal.toLocaleString()+' '+meta.currency+' · '+Math.max(0,goal-sum).toLocaleString()+' '+tr('remaining')
+ const form=$('#editor'),grid=$('#photoGrid'),files=$('#photoFiles'),add=$('#addPhotos')
+ const costButtons=form.querySelectorAll('.costField button')
+ for(const btn of costButtons)btn.onclick=()=>{
+  budget=budget===btn.textContent?'':btn.textContent
+  for(const option of costButtons)option.setAttribute('aria-pressed',String(option.textContent===budget))
  }
- fields['saved'+n].oninput=fields.target.oninput=balance
- balance()
- function checklist(){
-  const lines=fields.checklist.value.split('\n')
-  $('#checks').replaceChildren()
-  lines.forEach((line,i)=>{
-   if(!line.trim())return
-   const label=document.createElement('label'),box=document.createElement('input')
-   label.className='tick'
-   box.type='checkbox';box.checked=line.startsWith('[x] ')
-   const title=line.replace(/^\[x\] /,'')
-   label.append(box,document.createTextNode(title))
-   box.onchange=()=>{lines[i]=(box.checked?'[x] ':'')+title;fields.checklist.value=lines.join('\n')}
-   $('#checks').append(label)
+ function renderPhotos(){
+  grid.replaceChildren()
+  photos.forEach((src,i)=>{
+   const tile=document.createElement('div')
+   const img=document.createElement('img')
+   img.src=src
+   img.alt=tr('Photo')+' '+(i+1)
+   const remove=document.createElement('button')
+   remove.type='button'
+   remove.setAttribute('aria-label',tr('Remove')+' '+img.alt)
+   remove.textContent='×'
+   remove.onclick=()=>{photos.splice(i,1);renderPhotos();add.focus({preventScroll:true})}
+   tile.append(img,remove)
+   grid.append(tile)
   })
  }
- fields.checklist.oninput=checklist
- checklist()
- fields.links.oninput=()=>{
-  $('#resources').replaceChildren()
-  for(const value of fields.links.value.split(/\s+/))if(/^https:\/\//i.test(value)){
-   const link=document.createElement('a')
-   link.href=value;link.textContent=value;link.target='_blank';link.rel='noopener noreferrer'
-   $('#resources').append(link)
-  }
+ renderPhotos()
+ add.onclick=()=>files.click()
+ files.onchange=async()=>{
+  const selected=Array.from(files.files)
+  files.value=''
+  if(!selected.length||processing)return
+  const submit=form.querySelector('.primary'),error=form.querySelector('#formError')
+  processing=submit.disabled=add.disabled=true
+  error.textContent=''
+  try{
+   for(const file of selected){
+    if(!form.isConnected)break
+    try{photos.push(await compress(file));renderPhotos()}
+    catch{error.textContent=tr('Could not read this photo')+' · '+file.name}
+   }
+  }finally{processing=submit.disabled=add.disabled=false}
  }
- fields.links.oninput()
- fields.finished.onchange=()=>{if(fields.finished.value)fields.stage.value='Experienced'}
  if(item&&t.date){
   const button=document.createElement('button')
   button.type='button';button.textContent=tr('Add to calendar')
@@ -284,7 +244,6 @@ function editAdventure(item,scheduled){
  }
 }
 function initJournal(){
- $('#profiles').onclick=editProfiles
  $('#details').onclick=()=>editAdventure()
  $('#query').oninput=$('#category').onchange=()=>render()
  $('#matches').onclick=e=>{e.currentTarget.ariaPressed=String(e.currentTarget.ariaPressed!=='true');render()}
@@ -305,11 +264,9 @@ function fillFilters(){
 }
 function renderExtras(){
  renderTogether()
- $('#profiles').innerHTML=profile(me())+'<span>'+esc(who(me()))+'</span>'+icon('chevron')
  $('#refine').hidden=!tasks.length
  if(!tasks.length){resetFilters();$('#advanced').hidden=true;$('#filters').ariaExpanded='false'}
  $('#advanced [name=author]').options[1].textContent=who(0)
  $('#advanced [name=author]').options[2].textContent=who(1)
  $('#filters').classList.toggle('selected',[...document.querySelectorAll('#advanced select')].some(s=>s.value))
- renderPage()
 }

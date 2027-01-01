@@ -1,158 +1,25 @@
 'use strict'
 const prefsKey='mapril.preferences.'+location.pathname
-let persian=false,jalali=false,dark=false
-try{({persian=false,jalali=false,dark=false}=JSON.parse(localStorage.getItem(prefsKey)||'{}'))}catch{}
-let memoryFilter='',reviewYear=day().slice(0,4)
-const pages=['List','Home','Memories','Us']
-const textButton=(id,text)=>'<button type="button" id="'+id+'">'+esc(tr(text))+'</button>'
-const heading=title=>'<h3>'+esc(tr(title))+'</h3>'
-const subtitle=t=>'<p>'+esc(t)+'</p>'
-const stat=(value,title)=>'<div><strong>'+esc(value)+'</strong><small>'+esc(tr(title))+'</small></div>'
-const bar=body=>'<div class="bar">'+body+'</div>'
+let persian=false,dark=false
+try{({persian=false,dark=false}=JSON.parse(localStorage.getItem(prefsKey)||'{}'))}catch{}
 function initFeatures(){
- $('#pages').onclick=e=>{
-  const button=e.target.closest('button[data-page]')
-  if(!button)return
-  page=button.dataset.page
-  render()
- }
- $('#other').onclick=e=>{
-  const button=e.target.closest('button[data-id]')
-  if(button){
-   const t=tasks.find(r=>r.id===button.dataset.id)
-   if(t&&!concealed(t))editAdventure(t)
-  }
- }
  $('#settings').onclick=preferences
  applyPrefs()
  if(deployed&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify(tr('Offline mode unavailable')))
 }
-function renderPage(){
- $('#pages').innerHTML=pages.map(p=>'<button data-page="'+p+'" aria-pressed="'+(page===p)+'">'+icon(p)+'<span>'+esc(tr(p))+'</span></button>').join('')
- $('#other').hidden=page==='List'
- $('#listPage').hidden=page!=='List'
- $('#other').replaceChildren()
- if(page==='List')return
- const all=tasks.filter(t=>!concealed(t))
- const done=all.filter(t=>t.done).sort((a,b)=>(b.finished||'').localeCompare(a.finished||''))
- const planned=all.filter(t=>!t.done)
- $('#other').innerHTML='<h1>'+tr(page==='Home'?'Our story':page)+'</h1><div id="content"></div>'
- if(page==='Home')home(all,done,planned)
- if(page==='Memories')memories(done)
- if(page==='Us')ourSpace(done)
-}
-const unique=(rows,key)=>new Set(rows.map(r=>r[key]?.trim().toLowerCase()).filter(Boolean)).size
-function most(rows,get){
- const counts=new Map()
- for(const r of rows){const k=get(r);if(k)counts.set(k,(counts.get(k)||0)+1)}
- return [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—'
-}
-function summary(done){
- const expenses=done.reduce((sum,t)=>sum+(Number(t.spent)||0),0)
- const season=t=>t.finished?['Winter','Spring','Summer','Autumn'][Math.floor((Number(t.finished.slice(5,7))%12)/3)]:''
- const suggest=[0,1].map(i=>done.filter(t=>t.author===i).length)
- return '<div class="stats">'+stat(tr(most(done,t=>t.category)),'Top category')+stat(unique(done,'city'),'Cities')+
- stat(expenses.toLocaleString()+' '+meta.currency,'Spent')+stat(tr(most(done,season)),'Top season')+
- stat(done.reduce((n,t)=>n+Number(t.distance||0),0).toLocaleString()+' km','Distance')+stat(suggest[0]+' / '+suggest[1],who(0)+' / '+who(1))+'</div>'
-}
 function renderTogether(){
- const el=$('#together'), since=remote?.sharedList.since||meta.since
- el.hidden=!since
- if(!since){el.replaceChildren();return}
- const days=Math.max(0,Math.round((Date.parse(day())-Date.parse(since))/86400000))
- el.innerHTML='<span class="loveStamp" aria-hidden="true">'+icon('heart')+'</span>'+
-  '<div><small>'+tr('Together since')+'</small><time datetime="'+esc(since)+'">'+esc(displayDate(since))+'</time></div>'+
-  '<div class="loveDays"><strong>'+days.toLocaleString(persian?'fa-IR':'en-US')+'</strong><small>'+tr('days together')+'</small></div>'
-}
-function relationship(){
- const since=remote?.sharedList.since||meta.since
- if(!since)return ''
- const today=day()
- let next=today.slice(0,4)+since.slice(4)
- if(next<today)next=String(Number(today.slice(0,4))+1)+since.slice(4)
- return '<div class="line">'+subtitle(Math.round((Date.parse(today)-Date.parse(since))/86400000)+' '+tr('days together')+' · '+Math.round((Date.parse(next)-Date.parse(today))/86400000)+' '+tr('days until our anniversary'))+'</div>'
-}
-function card(t,detail=''){
- return '<button class="card" data-id="'+esc(t.id)+'">'+(t.cover?'<img alt="" src="'+t.cover+'">':'')+'<span><strong>'+esc(t.title)+'</strong><small>'+esc([tr(t.category),t.location||t.city,detail].filter(Boolean).join(' · '))+'</small></span></button>'
-}
-function home(all,done,planned){
- const next=planned.filter(t=>t.date&&t.date>=day()).sort((a,b)=>a.date.localeCompare(b.date))
- const memoriesToday=done.filter(t=>t.finished&&t.finished<day()&&t.finished.slice(4)===day().slice(4))
- const savings=planned.filter(t=>Number(t.target)>0)
- const stars=done.filter(t=>t.star||+t.rating0===5||+t.rating1===5)
- const month=shownDay(day()).slice(0,7)
- const future=planned.filter(t=>t.category==='Future us')
- const overdue=planned.filter(t=>t.date&&t.date<day())
- const countdown=t=>Math.round((Date.parse(t.date)-Date.parse(day()))/86400000)
- const label=t=>displayDate(t.date)+' · '+(countdown(t)===0?tr('Today'):countdown(t)+' '+tr('days left'))
- $('#content').innerHTML=relationship()+'<div class="stats">'+stat(all.length,'Dreams')+stat(done.length,'Memories')+stat(planned.filter(match).length,'Perfect matches')+'</div>'+
- '<progress max="'+(all.length||1)+'" value="'+done.length+'"></progress>'+
- heading('Coming up')+(next.map(t=>card(t,label(t))).join('')||subtitle(tr('Set a target date on an adventure to see it here.')))+
- bar(textButton('plan','New adventure'))+calendarGrid(all)+
- (overdue.length?heading('Ready to reschedule')+overdue.map(t=>card(t,displayDate(t.date))).join(''):'')+
- heading('Future us')+future.map(t=>card(t,displayDate(t.date))).join('')+bar(textButton('future','Add a long-term dream'))+
- (memoriesToday.length?heading('On this day')+memoriesToday.map(t=>card(t,displayDate(t.finished))).join(''):'')+
- (savings.length?heading('Savings')+savings.map(savingsCard).join(''):'')+
- heading('Our numbers')+summary(done)+subtitle(done.filter(t=>shownDay(t.finished).startsWith(month)).length+' '+tr('this month')+' · '+tr('Busiest year')+' '+most(done,t=>shownDay(t.finished).slice(0,4)))+
- (stars.length?heading('Favorites')+stars.map(t=>card(t)).join(''):'')
- bindCalendar()
- $('#future').onclick=()=>{editAdventure();$('#editor [name=category]').value='Future us'}
- $('#plan').onclick=()=>editAdventure()
-}
-function memories(done){
- const years=[...new Set([shownDay(day()).slice(0,4),...done.map(t=>shownDay(t.finished).slice(0,4)).filter(Boolean)])].sort().reverse()
- if(!years.includes(reviewYear))reviewYear=shownDay(day()).slice(0,4)
- const list=done.filter(t=>memoryFilter==='Firsts'?t.first:memoryFilter==='Again'?t.again0==='Yes'||t.again1==='Yes':memoryFilter==='Year in review'?shownDay(t.finished).startsWith(reviewYear):true)
- const yearly=memoryFilter==='Year in review'
- const months=Array.from({length:12},(_,i)=>list.filter(t=>+shownDay(t.finished).slice(5,7)===i+1).length)
- $('#content').innerHTML=bar('<select id="memoryFilter" aria-label="Memories">'+options(['Timeline','Firsts','Again','Year in review'],memoryFilter)+'</select>'+(yearly?'<select id="year">'+options(years,reviewYear)+'</select>':''))+
- (yearly?recap(list,reviewYear)+summary(list)+'<div class="months">'+months.map((v,i)=>'<span><b>'+v+'</b>'+new Intl.DateTimeFormat(persian?'fa-IR':'en',{calendar:jalali?'persian':'gregory',month:'short'}).format(new Date(2024,jalali?i+3:i,15))+'</span>').join('')+'</div>':'')+
- (list.map(t=>'<article>'+card(t,displayDate(t.finished))+'<div class="photos">'+[t.before,t.after].map((src,i)=>src?'<figure><img alt="" src="'+src+'"><figcaption>'+tr(i?'After':'Before')+'</figcaption></figure>':'').join('')+'</div>'+
- (t.favorite?subtitle('“'+t.favorite+'”'):'')+[0,1].map(n=>t['rating'+n]||t['reflection'+n]?subtitle(who(n)+' '+(t['rating'+n]?'★ '+t['rating'+n]+' · ':'')+(t['reflection'+n]||'')):'').join('')+
- '<button class="again" data-repeat="'+esc(t.id)+'">'+tr('Plan again')+'</button></article>').join('')||subtitle(tr('Your completed adventures will appear here.')))
- $('#memoryFilter').onchange=e=>{memoryFilter=e.target.value;renderPage()}
- if($('#printYear'))$('#printYear').onclick=()=>window.print()
- if(yearly)$('#year').onchange=e=>{reviewYear=e.target.value;renderPage()}
- document.querySelectorAll('[data-repeat]').forEach(b=>b.onclick=()=>{
-  const old=done.find(t=>t.id===b.dataset.repeat)
-  const t=newAdventure(old.title)
-  for(const k of ['category','location','lat','lon','country','city','description','tags','budget','duration','mood','venue'])if(old[k])t[k]=old[k]
-  t.stage='Do it again'
-  merge([t],()=>notify(tr('Added to the list')))
- })
-}
-function ourSpace(done){
- const today=day()
- const weekSet=new Set(done.filter(t=>t.finished&&t.finished<=today&&Date.parse(t.finished)>Date.parse(today)-364*86400000).map(t=>Math.floor((Date.parse(today)-Date.parse(t.finished))/604800000)))
- const badges=[['🌱','The Beginning',done.length,1],['💕','Double Digits',done.length,10],['🌍','Explorers',unique(done,'city'),5],['🍕','Foodies',done.filter(t=>t.category==='Food').length,10],['🌅','Early Birds',done.filter(t=>/sunrise|طلوع/i.test(t.title+' '+t.tags)).length,1],['🎲','Spontaneous Souls',done.filter(t=>t.random).length,5],['📸','Memory Keepers',done.reduce((s,t)=>s+[t.cover,t.before,t.after].filter(Boolean).length,0),50],['🏆','The Century',done.length,100],['🗓','52 dates challenge',weekSet.size,52]]
- const goals=meta.goals.map((g,i)=>{
-  const count=done.filter(t=>(g.solar&&t.finished?solarDate(t.finished):t.finished)?.startsWith(g.date)&&(!g.category||g.category===t.category)).length
-  return '<div class="line">'+subtitle(g.text+' · '+g.date+' · '+count+' / '+g.target)+'<button data-goal="'+i+'">'+tr('Remove')+'</button></div>'
- })
- $('#content').innerHTML=relationship()+bar(textButton('write','Love note or time capsule')+textButton('goal','New challenge')+textButton('createAward','Custom achievement'))+
- meta.letters.map((e,i)=>'<article><small>'+esc(who(e.author))+' · '+esc(displayDate(e.date))+'</small>'+subtitle(e.date<=today?e.text:'💌 '+tr('Sealed until the date above'))+(e.author===me()?'<button data-letter="'+i+'">'+tr('Remove')+'</button>':'')+'</article>').join('')+
- heading('Challenges')+goals.join('')+'<div class="badges">'+badgesPanel(done)+badges.map(([icon,name,v,max])=>'<div class="'+(v>=max?'won':'')+'">'+icon+' '+tr(name)+'<small>'+Math.min(v,max)+' / '+max+'</small><progress value="'+v+'" max="'+max+'"></progress></div>').join('')+'</div>'+
- heading('Activity')+meta.history.map(e=>subtitle(displayDate(e.date)+' · '+who(e.author)+' · '+e.text)).join('')
- bindAwards()
- $('#write').onclick=()=>showPanel('Love note or time capsule','<div class="grid">'+field({},'text','Message','textarea','required')+field({date:today},'date','Open on','date','required')+'</div>'+subtitle(tr('Surprises are hidden in the app only. Both partners have repository access.')),v=>record('letters',v))
- $('#goal').onclick=()=>showPanel('New challenge','<div class="grid">'+field({},'text','Challenge','text','required maxlength="100"')+field({date:shownDay(today).slice(0,7)},'date','Month',jalali?'text':'month','required')+field({target:1},'target','Target','number','required min="1"')+field({},'category','Category',['',...categories])+'</div>',v=>{
-  if(jalali){
-   const first=isoFromSolar(v.date+'-01')
-   if(!first)throw Error(tr('Enter a valid Jalali date'))
-   v.date=solarDate(first).slice(0,7)
-   v.solar=true
-  }
-  record('goals',v)
- })
- function record(k,v){
-  panel.close()
-  save((list,m)=>{m[k].unshift({...v,author:me()});return list})
+ const el=$('#together'),since=remote?.sharedList.since||meta.since
+ if(deployed&&!remote){el.hidden=true;el.replaceChildren();return}
+ const portrait=n=>{
+  const avatar=meta.people[n].avatar
+  const custom=avatar&&avatar!==['🌷','🌿'][n]
+  return '<span aria-hidden="true" class="print print'+n+'">'+(custom?esc(avatar):'<img alt="" src="icons/love/icon-192.png">')+'</span>'
  }
- for(const b of document.querySelectorAll('[data-goal],[data-letter]'))b.onclick=()=>promptAction(tr('Remove')+'?','',tr('Remove'),()=>save((list,m)=>{
-  const k=b.hasAttribute('data-goal')?'goals':'letters'
-  m[k].splice(+(b.dataset.goal??b.dataset.letter),1)
-  return list
- }))
+ const name=n=>'<bdi>'+esc(who(n))+'</bdi>'
+ const names='<div class="couple">'+portrait(0)+'<div class="names">'+name(0)+icon('heart')+name(1)+'</div>'+portrait(1)+'</div>'
+ const days=since?Math.max(0,Math.round((Date.parse(day())-Date.parse(since))/86400000)):0
+ el.hidden=false
+ el.innerHTML=names+(since?'<div class="anniversary"><span>'+tr('Together since')+' <time datetime="'+esc(since)+'">'+esc(displayDate(since))+'</time></span><strong>'+days.toLocaleString(persian?'fa-IR':'en-US')+' '+tr('days together')+'</strong></div>':'')
 }
 function calendarFile(t){
  const clean=t.title.replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,' ')
@@ -165,15 +32,17 @@ function calendarFile(t){
 }
 function preferences(){
  const accountLink=remote?'<button id="manageSession" type="button">'+icon('db')+esc(tr('Session and offline access'))+'</button>':''
- showPanel('Preferences','<button id="themePreference" type="button"></button><div class="grid">'+field({persian},'persian','فارسی','checkbox')+field({jalali},'jalali','Jalali dates','checkbox')+'</div>'+accountLink,v=>{
-  persian=!!v.persian;jalali=!!v.jalali
-  try{localStorage.setItem(prefsKey,JSON.stringify({dark,persian,jalali}))}catch{}
+ showPanel('Preferences','<button id="themePreference" type="button"></button><div class="grid">'+field({persian},'persian','فارسی','checkbox')+'</div>'+accountLink,v=>{
+  persian=!!v.persian
+  try{localStorage.setItem(prefsKey,JSON.stringify({dark,persian}))}catch{}
   panel.close();applyPrefs();fillFilters();render()
  })
  if(remote)$('#manageSession').onclick=()=>{panel.close();openAccount()}
  themes.preference()
 }
 const translations={
+ 'Photo':'عکس','Add photos':'افزودن عکس','Could not read this photo':'خواندن عکس ممکن نشد',
+ 'Not set':'تعیین نشده','Shamsi':'شمسی','Choose a date':'انتخاب تاریخ','Previous month or year':'ماه یا سال قبل','Next month or year':'ماه یا سال بعد','Choose month':'انتخاب ماه','Back to dates':'بازگشت به روزها',
  'Session and offline access':'نشست و دسترسی آفلاین','Together since':'با هم از','Sync paused · Refresh in Preferences':'همگام‌سازی متوقف شد، از تنظیمات تازه‌سازی کنید',
  'Choose your theme':'پوسته خود را انتخاب کنید','Theme':'پوسته','Change theme':'تغییر پوسته','Light':'روشن','Dark':'تیره','Romantic':'عاشقانه','Preview':'پیش‌نمایش','Back to themes':'بازگشت به پوسته‌ها','Use theme':'انتخاب پوسته','Saving…':'در حال ذخیره…','Theme saved':'پوسته ذخیره شد','Save failed. Try again.':'ذخیره نشد. دوباره تلاش کنید.','Previous theme':'پوسته قبلی','Next theme':'پوسته بعدی','Your theme':'پوسته شما','Theme filters':'فیلتر پوسته‌ها',
  'Sign out':'خروج از حساب','Stay signed in for 5 years':'تا ۵ سال وارد بمانید','Anyone using this browser can open your list.':'هر کسی که از این مرورگر استفاده کند می‌تواند فهرست شما را ببیند.','Signed in until':'ورود معتبر تا','Session ended. Sign in again.':'نشست پایان یافت. دوباره وارد شوید.','Only signed in for this tab.':'ورود فقط برای این زبانه است.','Restoring session…':'در حال بازیابی نشست…',

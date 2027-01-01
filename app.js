@@ -2,13 +2,7 @@
 
 const $=s=>document.querySelector(s)
 const paths={
- chevron:'M5 9l7 7 7-7',
  gear:'M10 2h4l.6 2.5 1.9 1.1 2.5-.7 2 3.5-1.9 1.8v3.6l1.9 1.8-2 3.5-2.5-.7-1.9 1.1L14 22h-4l-.6-2.5-1.9-1.1-2.5.7-2-3.5 1.9-1.8v-3.6L3 8.4l2-3.5 2.5.7 1.9-1.1ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
- List:'M3 6l1.5 1.5L8 4m2 2h11M3 13l1.5 1.5L8 11m2 2h11M3 20l1.5 1.5L8 18m2 2h11',
- Home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
- Memories:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
- Us:'M12 21C-8 8 6-2 12 6 18-2 32 8 12 21Z',
- people:'M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q5 0 5 6',
  heart:'M12 21C-8 8 6-2 12 6 18-2 32 8 12 21Z',
  search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
  filters:'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
@@ -119,7 +113,6 @@ function switchView(){
  tasks=[]
  meta=newMeta()
  resetFilters()
- page='List'
  render()
  offlineBanner()
  mode.textContent=remote?'Loading shared list…':'Saved on this device only'

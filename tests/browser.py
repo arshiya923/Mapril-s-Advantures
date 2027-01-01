@@ -138,28 +138,33 @@ with tempfile.TemporaryDirectory() as temp:
         assert not p.locator('#menu,#connect,#import,#export,#people').count()
         assert p.is_visible('#settings svg')
         assert p.inner_text('#mode')=='· Up to date'
-        assert p.is_visible('#profiles svg')
-        p.click('#profiles')
-        assert p.locator('#panelTitle svg').count()==1 and p.locator('#pages svg').count()==4
-        assert not p.locator('[name=since],[name=currency],[name=color],[name=avatar]').count()
-        assert 'Editing your profile' not in p.inner_text('#editor')
+        assert not p.locator('#pages,#other,#profiles,[data-page]').count()
         assert p.evaluate("remote.sharedList.since==='2020-03-21'")
-        assert p.eval_on_selector('.partners','el=>Math.abs(el.children[1].getBoundingClientRect().right-el.getBoundingClientRect().right)<1')
-        p.fill('[name=name]','April')
-        p.click('#editor .primary')
-        p.get_by_text('April',exact=True).first.wait_for()
+        assert p.locator('.names bdi').all_text_contents()==['Partner 1','Partner 2']
+        assert p.locator('.print img').count()==2
+        p.click('.names')
+        assert not p.locator('dialog[open]').count()
         p.click('.heart')
         p.wait_for_selector('.heart[aria-pressed=true]')
         p.click('.entry')
-        p.locator('summary').first.click()
-        p.fill('[name=lat]','48.86')
-        p.fill('[name=lon]','2.35')
-        p.fill('[name=city]','Paris')
-        p.select_option('#editor [name=category]','Food')
-        p.set_input_files('[data-image=cover]',dict(name='test.png',mimeType='image/png',buffer=p.screenshot()))
+        assert '🌷' in p.inner_text('.byline')
+        assert not p.locator('#editor details').count()
+        assert p.locator('#editor [role=combobox]').count()==3
+        p.click('#choice-category')
+        p.click('#choice-category-list [role=option]:has-text("Food")')
+        p.click('#choice-priority')
+        p.keyboard.press('ArrowDown')
+        p.keyboard.press('Enter')
+        assert p.input_value('#editor [name=priority]')=='High'
+        p.click('#choice-stage')
+        p.keyboard.press('Escape')
+        assert p.is_visible('#editor')
+        p.locator('.costField button').nth(1).click()
+        p.set_input_files('#photoFiles',[dict(name='test.png',mimeType='image/png',buffer=p.screenshot()),dict(name='other.png',mimeType='image/png',buffer=p.locator('#editor').screenshot())])
+        p.wait_for_selector('#photoGrid div:nth-child(2) img')
         p.click('#editor .primary')
         p.wait_for_selector('.entry img')
-        assert len(photos)==1
+        assert len(photos)==2
         q = page(browser,url,1440)
         unlock(q,second,'۰۰۱۲۰۲۵۵۵۰۱۲۴')
         choose(q,'26')
@@ -181,7 +186,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert not q.is_visible('#themeDialog')
         assert q.evaluate('remote.sharedList.partner')==1
         q.wait_for_selector('.entry img')
-        assert 'April' in q.inner_text('.entry')
+        assert 'Partner 1' in q.inner_text('.entry')
         assert q.locator('.heart').get_attribute('aria-pressed')=='false'
         q.click('.heart')
         q.get_by_text('Perfect match',exact=False).wait_for()
@@ -196,15 +201,12 @@ with tempfile.TemporaryDirectory() as temp:
         q.get_by_text('Tokyo',exact=True).wait_for(timeout=8500)
         saved=json.loads(base64.b64decode(file['content']))
         assert len(saved['tasks'])==2 and saved['tasks'][0]['cover'].startswith('photos/')
+        assert saved['tasks'][0]['budget']=='$$' and saved['tasks'][0]['photos'][0].startswith('photos/')
         assert saved['tasks'][0]['like0'] and saved['tasks'][0]['like1']
         assert [r['author'] for r in saved['tasks']]==[0,0]
         q.fill('#query','paris')
         assert q.locator('.entry').count()==1
         q.fill('#query','')
-        q.click('[data-page=Memories]')
-        q.wait_for_selector('article')
-        q.click('[data-page=Us]')
-        q.wait_for_selector('.badges')
         p.click('#settings')
         p.click('#manageSession')
         p.click('#disconnect')
@@ -219,6 +221,19 @@ with tempfile.TemporaryDirectory() as temp:
         q.reload()
         q.wait_for_selector('#passphrase')
         # Test an old list, its first write and the new offline local mode.
+        # A fresh login must remove only retired fields and skip retired photo downloads.
+        legacy=json.loads(base64.b64decode(file['content']))
+        original=json.loads(json.dumps(legacy))
+        legacy['meta'].update(letters=[{}],goals=[{}],history=[{}],awards=[{}])
+        legacy['tasks'][0].update(before='removed.jpg',favorite='memory',reflection1='gone',rating1='4',first=True)
+        file.update(content=base64.b64encode(json.dumps(legacy).encode()).decode(),sha='98')
+        unlock(q,second,other)
+        q.wait_for_selector('.entry')
+        assert json.loads(base64.b64decode(file['content']))==original
+        q.click('#settings')
+        q.click('#manageSession')
+        q.click('#disconnect')
+        q.wait_for_selector('#passphrase')
         previous={'version':1,'tasks':[dict(id='original',created=1,star=True,title='Older idea',done=False)]}
         file.update(content=base64.b64encode(json.dumps(previous).encode()).decode(),sha='100')
         unlock(q,second,other)
@@ -251,20 +266,19 @@ with tempfile.TemporaryDirectory() as temp:
                 card.click()
                 if(document.documentElement.dataset.theme!==card.dataset.themeId ||
                    card.scrollWidth>card.clientWidth+1 || !document.querySelector('#land'))throw Error(card.dataset.themeId)
+                const info=document.querySelector('#together')
+                if(info.scrollWidth>info.clientWidth+1||!getComputedStyle(info).backgroundImage.includes('gradient'))throw Error('card '+card.dataset.themeId)
                 if(+card.dataset.themeId>=21 && !getComputedStyle(document.body,'::before').backgroundImage.includes('data:image/'))throw Error('missing pattern')
               }
             }''')
             assert p.eval_on_selector('#themeBody','el=>el.scrollWidth===el.clientWidth')
         choose(p,'12')
-        for pref in ('jalali','persian'):
-            p.check('[name='+pref+']')
+        p.check('[name=persian]')
         p.click('#editor .primary')
         assert p.locator('html').get_attribute('dir')=='rtl'
         for width in (320,390,768,1440):
             p.set_viewport_size({'width':width,'height':840})
-            for section in ('Home','Us','Memories','List'):
-                p.click('[data-page="'+section+'"]')
-                assert p.evaluate('document.documentElement.scrollWidth')<=width,(width,section)
+            assert p.evaluate('document.documentElement.scrollWidth')<=width
         p.context.set_offline(False)
         # Independent encrypted snapshot, offline unlock and replay.
         r=page(browser,url,390)
@@ -312,39 +326,26 @@ with tempfile.TemporaryDirectory() as temp:
         p.set_default_timeout(2500)
         p.set_viewport_size(dict(width=390,height=830))
         p.click('#settings')
-        p.check('[name=jalali]')
+        assert not p.locator('[name=jalali]').count()
         p.click('#editor .primary')
-        p.click('[data-page=Home]')
-        p.locator('.calendar').scroll_into_view_if_needed()
-        
-        p.click('#planDay')
+        p.click('#details')
         p.fill('[name=title]','Road trip')
         p.fill('[data-solar=date]','1405/01/01')
         assert p.input_value('[name=date]')=='2026-03-21'
-        p.get_by_text('Comments',exact=True).click()
-        p.fill('[name=reply]','Looking forward to this')
-        p.get_by_text('Savings',exact=True).click()
-        p.fill('[name=target]','100')
-        p.fill('[name=saved0]','65')
+        p.click('.solarField button')
+        p.get_by_text('Farvardin 1405',exact=True).wait_for()
+        p.click('.solarNav button:first-child')
+        assert p.locator('.solarGrid [data-day]').count()==29
+        p.click('.solarNav button:last-child')
+        p.click('[data-day="2"]')
+        assert p.input_value('[name=date]')=='2026-03-22'
         p.click('#editor .primary')
-        p.wait_for_selector('.savings')
-        p.click('[data-page=List]')
+        p.wait_for_selector('.entry')
         p.click('.entry')
-        p.get_by_text('Comments',exact=True).click()
-        p.get_by_text('Looking forward to this').wait_for()
+        assert p.input_value('[data-solar=date]')=='1405/01/02'
         p.click('#cancel')
         p.click('.toggle')
         p.wait_for_selector('.done')
-        p.click('[data-page=Us]')
-        p.click('#createAward')
-        p.fill('[name=text]','The roadies')
-        p.click('#editor .primary')
-        p.wait_for_selector('[data-award]')
-        assert 'won' in L('[data-award]').locator('..').get_attribute('class')
-        p.click('[data-page=Memories]')
-        p.select_option('#memoryFilter','Year in review')
-        p.wait_for_selector('#printYear')
-        
         p.close()
         assert not errors,errors
         browser.close()
