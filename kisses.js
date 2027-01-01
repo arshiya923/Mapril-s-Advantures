@@ -63,6 +63,7 @@ const kisses=(()=>{
  }
  function render(){
   send.hidden=!remote
+  send.disabled=!!remote?.sendingKiss
   if(!remote)return
   const label='Send a Kiss to '+who(1-me())
   send.title=label
@@ -97,9 +98,9 @@ const kisses=(()=>{
   if(!reg?.active)throw Error('Wait for Mapril to finish installing and try again.')
   return reg
  }
- async function updateDevice(s,sub,quiet,id){
+ async function updateDevice(s,sub,id){
   const n=s.sharedList.partner
-  const record={id,subscription:sub.toJSON(),quiet,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+  const record={id,subscription:sub.toJSON(),
    expires:s.remembered.expires}
   await s.sharedList.kisses(devices(n),old=>{
    if(!current(s))throw Error('Sign in again to continue.')
@@ -107,7 +108,7 @@ const kisses=(()=>{
    if(others.length>=8)throw Error('Turn off notifications on an older device first.')
    return {devices:[...others,record]}
   })
-  if(current(s))write(n,{...read(n),id,enabled:true,asked:true,quiet})
+  if(current(s))write(n,{...read(n),id,enabled:true,asked:true})
  }
  async function restore(s){
   const n=s.sharedList.partner,state=read(n)
@@ -129,12 +130,16 @@ const kisses=(()=>{
   // Ask directly from the tap so Safari keeps the user activation.
   const permission=await Notification.requestPermission()
   if(permission!=='granted')throw Error('Allow notifications for Mapril in your device settings.')
+  if(!current(s))return
+  // Release the invitation before waiting on the push service or GitHub.
+  if(prompt.open)prompt.close()
   const key=await configure(s)
   const reg=await registration()
   const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
   if(!current(s))return
   const n=me(),state=read(n)
   let sub=await reg.pushManager.getSubscription()
+  if(!current(s))return
   if(sub&&(!state.enabled||new Uint8Array(sub.options.applicationServerKey).some((v,i)=>v!==bytes[i]))){
    await sub.unsubscribe()
    sub=null
@@ -142,10 +147,9 @@ const kisses=(()=>{
   if(!current(s))return
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes})
   try{
-   await updateDevice(s,sub,state.quiet||false,state.id||crypto.randomUUID())
+   await updateDevice(s,sub,state.id||crypto.randomUUID())
    if(!current(s)){await sub.unsubscribe();return}
   }catch(e){await sub.unsubscribe().catch(()=>{});throw e}
-  if(prompt.open)prompt.close()
   feedback('Kiss notifications are on 💕')
  }
  async function disable(s,external=false){
@@ -165,56 +169,57 @@ const kisses=(()=>{
   if(s&&!external&&supported())disable(s).catch(()=>{})
  }
  async function toggle(button){
-  if(!remote||button.disabled)return
+  const s=remote
+  if(!current(s)||s.kissPending||button.disabled)return
+  s.kissPending=true
   button.disabled=true
+  paint()
   try{
-   if(enabled(me())){await disable(remote);feedback('Kiss notifications are off.')}
-   else await enable(remote)
-  }catch(e){feedback(e.message||'Check your notification settings.')}
-  finally{button.disabled=false;paint()}
+   if(enabled(me())){await disable(s);if(current(s))feedback('Kiss notifications are off.')}
+   else await enable(s)
+  }catch(e){if(current(s))feedback(e.message||'Check your notification settings.')}
+  finally{s.kissPending=false;button.disabled=false;paint()}
  }
  function paint(){
   if(!remote||!get('kissToggle'))return
   const on=enabled(me()),state=read(me())
-  get('kissToggle').textContent=on?'Turn off':'Enable'
-  get('quietRow').hidden=!on
-  get('quietKisses').checked=!!state.quiet
+  const button=get('kissToggle')
+  button.disabled=!!remote.kissPending
+  button.textContent=remote.kissPending?'Saving…':on?'Turn off':'Enable'
   get('kissCount').textContent=(state.day===dayKey()?state.count||0:0)+' sent today'
  }
  function preferences(){
   const section=document.createElement('section')
   section.id='kissPrefs'
   section.innerHTML='<div><span aria-hidden="true">💋</span><div><b>Kiss notifications</b><small id="kissCount"></small></div><button type="button" id="kissToggle"></button></div>'+
-   '<label id="quietRow"><input type="checkbox" id="quietKisses">Quiet hours · 10 PM – 8 AM</label><small role="status" id="kissStatus"></small>'
+   '<small role="status" id="kissStatus"></small>'
   get('disconnect').before(section)
   paint()
   get('kissToggle').onclick=e=>toggle(e.currentTarget)
-  get('quietKisses').onchange=async e=>{
-   const checkbox=e.currentTarget,s=remote
-   checkbox.disabled=true
-   try{
-    const sub=await (await registration()).pushManager.getSubscription()
-    if(!online(s)||!sub)throw Error('Connect and enable notifications first.')
-    await updateDevice(s,sub,checkbox.checked,read(me()).id)
-    feedback('Quiet hours updated.')
-   }catch(e){feedback(e.message)}
-   finally{paint();checkbox.disabled=false}
-  }
  }
  get('allowKisses').onclick=e=>toggle(e.currentTarget)
  get('laterKisses').onclick=()=>prompt.close()
- send.onclick=async()=>{
+ send.onclick=()=>{
   const s=remote
   if(!online(s))return notify('Connect to the internet to send a kiss.')
-  const n=me(),partner=1-n,client=s.sharedList
+  if(s.sendingKiss)return
+  const n=me()
   const now=Date.now()
   if(now-(read(n).last||0)<10000)return notify('Wait a few seconds before sending another kiss.')
+  s.sendingKiss=true
   send.disabled=true
+  burst()
+  notify('Kiss sent to '+who(1-n)+' 💋')
+  void deliverKiss(s,n,now)
+ }
+ async function deliverKiss(s,n,now){
+  const partner=1-n,client=s.sharedList
   try{
    await configure(s)
+   if(!current(s))return
    const list=await client.kisses(devices(partner))
    if(!current(s))return
-   if(!list?.devices?.some(live))return notify(who(partner)+' needs to enable kiss notifications first.')
+   if(!list?.devices?.some(live))throw Error(who(partner)+' needs to enable kiss notifications first.')
    const result=await client.kisses('request',old=>{
     if(!current(s))return
     const last=[old?.last?.[0]||0,old?.last?.[1]||0]
@@ -225,11 +230,17 @@ const kisses=(()=>{
    if(!result||!current(s))return
    const state=read(n),day=dayKey()
    try{write(n,{...state,last:now,day,count:1+(state.day===day?state.count||0:0)})}catch{}
-   burst()
-   if(result.mutual)setTimeout(burst,350)
-   notify(result.mutual?'Two kisses crossed paths! 💞':'Kiss queued for '+who(partner)+' 💋')
-  }catch(e){if(current(s))notify(e.message||'Could not queue your kiss.')}
-  finally{send.disabled=false}
+   paint()
+   if(result.mutual){
+    setTimeout(()=>{if(current(s))burst()},350)
+    notify('Two kisses crossed paths! 💞')
+   }
+  }catch(e){
+   if(current(s))feedback('Kiss not confirmed. '+(e.message||'Check your connection and try again.'))
+  }finally{
+   s.sendingKiss=false
+   if(remote===s)send.disabled=false
+  }
  }
  return {render,preferences,stop}
 })()

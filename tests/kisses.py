@@ -60,18 +60,59 @@ with sync_playwright() as pw:
  a.get_by_text('needs to enable',exact=False).wait_for()
  assert not writes
  c=device(1,390)
+ # Pause the real registration write. The invitation must close independently.
+ c.evaluate("""()=>{
+  const original=remote.sharedList.kisses
+  const pending=new Promise(resolve=>window.resumeRegistration=resolve)
+  remote.sharedList.kisses=async(name,change)=>{
+   if(name==='devices-1'&&change)await pending
+   return original(name,change)
+  }
+ }""")
  c.click('#allowKisses')
- c.wait_for_selector('#kissPrompt',state='hidden')
- assert len(records['devices-1']['devices'])==1
+ c.wait_for_selector('#kissPrompt',state='hidden',timeout=1000)
+ assert 'devices-1' not in records
  c.click('#settings')
- c.check('#quietKisses')
- c.get_by_text('Quiet hours updated.').wait_for()
- assert records['devices-1']['devices'][0]['quiet']
- c.uncheck('#quietKisses')
- c.wait_for_selector('#quietKisses:enabled')
+ assert c.is_disabled('#kissToggle') and not c.locator('#quietRow').count()
+ c.evaluate('resumeRegistration()')
+ c.get_by_text('Kiss notifications are on',exact=False).wait_for()
+ assert len(records['devices-1']['devices'])==1
+ assert not {'quiet','zone'}.intersection(records['devices-1']['devices'][0])
  c.click('#cancel')
+ # A failed write must allow an immediate retry without incrementing the count.
+ a.evaluate("""()=>{
+  const original=remote.sharedList.kisses
+  remote.sharedList.kisses=async(name,change)=>{
+   if(name==='request'){
+    remote.sharedList.kisses=original
+    throw Error('Write failed')
+   }
+   return original(name,change)
+  }
+ }""")
  a.click('#sendKiss')
- a.get_by_text('Kiss queued for Mehrnoosh',exact=False).wait_for()
+ a.get_by_text('Kiss not confirmed. Write failed').wait_for()
+ assert a.is_enabled('#sendKiss') and 'request' not in records
+ # Hold the recipient lookup indefinitely to verify immediate UI feedback.
+ a.evaluate("""()=>{
+  const original=remote.sharedList.kisses
+  const wait=new Promise(resolve=>window.finishLookup=resolve)
+  remote.sharedList.kisses=async(name,change)=>{
+   if(name==='devices-1')await wait
+   return original(name,change)
+  }
+  const button=document.querySelector('#sendKiss')
+  button.click()
+  button.click()
+ }""")
+ assert 'Kiss sent to Mehrnoosh' in a.inner_text('#toast')
+ assert a.is_disabled('#sendKiss') and 'request' not in records
+ assert a.locator('.heartBurst').count()>0
+ a.click('#settings')
+ assert a.inner_text('#kissCount')=='0 sent today'
+ a.evaluate('finishLookup()')
+ a.get_by_text('1 sent today').wait_for()
+ a.click('#cancel')
  assert records['request']['sender']==0
  a.click('#sendKiss')
  a.get_by_text('Wait a few seconds',exact=False).wait_for()
@@ -86,6 +127,10 @@ with sync_playwright() as pw:
  c.click('#kissToggle')
  c.get_by_text('notifications are off',exact=False).wait_for()
  assert not records['devices-1']['devices']
+ c.evaluate("""()=>{remote.sharedList.kisses=async()=>{throw Error('Registration failed')}}""")
+ c.click('#kissToggle')
+ c.get_by_text('Registration failed').wait_for()
+ assert c.is_enabled('#kissToggle') and c.inner_text('#kissToggle')=='Enable'
  assert not errors,errors
  b.close()
 server.shutdown()
