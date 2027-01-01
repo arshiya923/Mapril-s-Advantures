@@ -27,6 +27,7 @@ jobs:
           USER_1_PASSWORD: ${{ secrets.USER_1_PASSWORD }}
           USER_2_PHONE: ${{ secrets.USER_2_PHONE }}
           USER_2_PASSWORD: ${{ secrets.USER_2_PASSWORD }}
+          TOGETHER_SINCE: ${{ secrets.TOGETHER_SINCE }}
           DATA_REPO: ${{ secrets.DATA_REPO }}
       - uses: actions/upload-pages-artifact@v5
         with:
