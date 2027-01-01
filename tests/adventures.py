@@ -32,12 +32,21 @@ with sync_playwright() as pw:
   p.tap('#choice-filter-sort-4')
   p.tap('#arrange')
   grip=p.locator('.grip')
+  title=p.locator('.moveRow span[dir]').first
+  assert title.evaluate("e=>getComputedStyle(e).userSelect==='none'||getComputedStyle(e).webkitUserSelect==='none'")
+  box=title.bounding_box()
+  p.mouse.move(box['x']+3,box['y']+10)
+  p.mouse.down()
+  p.mouse.move(box['x']+box['width']-3,box['y']+10,steps=5)
+  p.mouse.up()
+  assert p.evaluate("getSelection().toString()")==''
   r=grip.first.bounding_box()
   t=grip.nth(2).bounding_box()
   p.mouse.move(r['x']+12,r['y']+12)
   p.mouse.down()
   p.mouse.move(t['x']+12,t['y']+35,steps=5)
   p.wait_for_timeout(200)
+  assert p.evaluate("getSelection().toString()")==''
   p.mouse.up()
   assert 'Trip 1' in p.locator('.moveRow').first.inner_text()
   p.tap('#editor .primary')

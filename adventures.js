@@ -55,6 +55,7 @@ function arrangeAdventures(){
   return save(all=>all.map(t=>ranks.has(t.id)?{...t,rank:ranks.get(t.id)}:t),()=>{listPageIndex=0;if(!remote)panel.close()})
  },'Save order')
  const list=$('#moveList')
+ list.onselectstart=e=>e.preventDefault()
  let drag=null,frame
  function move(row,dir){
   const other=dir<0?row.previousElementSibling:row.nextElementSibling
@@ -98,6 +99,8 @@ function arrangeAdventures(){
   row.firstElementChild.onpointerdown=e=>{
    if(drag||e.button!==0)return
    e.preventDefault()
+   const selection=window.getSelection()
+   if(selection?.anchorNode&&panel.contains(selection.anchorNode))selection.removeAllRanges()
    list.setPointerCapture(e.pointerId)
    drag={row,next:row.nextElementSibling,id:e.pointerId,y:e.clientY,offset:e.clientY-row.getBoundingClientRect().top}
    row.classList.add('moving')
