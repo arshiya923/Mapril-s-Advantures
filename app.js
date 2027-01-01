@@ -73,6 +73,7 @@ function showAddedAdventure(id,done=false){
 }
 function firstPage(){listPageIndex=0;render()}
 function turnPage(delta){
+ footprints()
  listPageIndex+=delta
  render()
  $('#listPage nav').scrollIntoView({block:'start'})
@@ -103,9 +104,13 @@ function render(){
  const lostPage=listPageIndex>=pages
  if(addedIndex>=0)listPageIndex=Math.floor(addedIndex/pageSize)
  listPageIndex=Math.max(0,Math.min(listPageIndex,pages-1))
- const start=listPageIndex*pageSize
- list.replaceChildren(...visible.slice(start,start+pageSize).map(t=>adventureRow(t)))
- $('#pager').hidden=pages===1
+ const infinite=preferenceValue('infinite','off')==='on'
+ const start=infinite?0:listPageIndex*pageSize
+ const end=(listPageIndex+1)*pageSize
+ list.querySelectorAll('img').forEach(img=>nearPhotos.unobserve(img))
+ list.replaceChildren(...visible.slice(start,end).map(t=>adventureRow(t)))
+ $('#pager').hidden=infinite||pages===1
+ moreAdventures(visible,infinite?end:visible.length)
  $('#pager span').textContent='Page '+(listPageIndex+1)+' of '+pages
  $('#previousPage').disabled=listPageIndex===0
  $('#nextPage').disabled=listPageIndex===pages-1

@@ -18,6 +18,7 @@
 <script defer src="kisses.js"></script>
 <script defer src="adventures.js"></script>
 <script defer src="companions.js"></script>
+<script defer src="album.js"></script>
 <script defer src="app.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/love/apple-touch-icon.png">
@@ -92,6 +93,7 @@
 </nav>
 <button id="arrange" hidden>⠿ &nbsp;Reorder adventures</button>
 <ul id="adventures"></ul>
+<button type="button" id="moreAdventures" hidden>Show more</button>
 <div id="pager" role="group" aria-label="Adventure pages" hidden>
  <button id="previousPage" aria-label="Previous page" aria-controls="adventures"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <span aria-live="polite"></span>
@@ -173,15 +175,18 @@
  <div class="releaseHeart" aria-hidden="true">♥</div>
  <h2 id="releaseTitle">What’s new</h2>
  <ul role="list">
-  <li><i data-icon="sort"></i>Hold a title and drag it to reorder this page. Your order saves automatically. Use Reorder adventures to move items across pages.</li>
-  <li><i data-icon="photo"></i>Swipe an adventure’s photo to browse its album. Tap to open the current photo full screen.</li>
-  <li><i data-icon="check"></i>Completed adventures stay on your list until you delete them individually.</li>
+  <li><i data-icon="heart"></i>Choose Rain for umbrella cuddles. Match your outfits for a little extra sparkle.</li>
+  <li><i data-icon="photo"></i>Reorder photos and add captions. The first photo becomes the cover.</li>
+  <li><i data-icon="star"></i>Rate completed adventures separately.</li>
+  <li><i data-icon="gear"></i>Try Polaroid mode or infinite scrolling in Preferences.</li>
+  <li><i data-icon="photo"></i>Photos now load as you browse. Look for duck tracks between pages.</li>
  </ul>
  <button type="button" class="primary" autofocus>Got it</button>
 </dialog>
 <dialog id="gallery" aria-label="Adventure photos">
  <div class="galleryBar"><span id="slideCount" aria-live="polite"></span><button id="closePhotos" aria-label="Close photos">×</button></div>
  <div id="photoStage"><img alt="" draggable="false"></div>
+ <p id="photoCaption" dir="auto" hidden></p>
  <div class="galleryBar"><button id="prevPhoto" aria-label="Previous photo">‹</button><button id="lessZoom" aria-label="Zoom out">−</button><button id="resetZoom">100%</button><button id="moreZoom" aria-label="Zoom in">+</button><button id="nextPhoto" aria-label="Next photo">›</button></div>
 </dialog>
 <div id="undoBar" hidden role="status"><span></span><button>Undo</button></div>

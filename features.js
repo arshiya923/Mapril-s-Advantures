@@ -9,7 +9,7 @@ function initFeatures(){
  if(deployed&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify(tr('Offline mode unavailable')))
 }
 // Increment for each release with new notes, independently of cache rebuilds.
-const notesRelease='drag-2'
+const notesRelease='keepsakes-1'
 function showReleaseNotes(){
  const popup=$('#releaseNotes')
  if(!deployed||!remote||remote.notesSeen||document.hidden||document.querySelector('dialog[open]'))return
@@ -37,6 +37,7 @@ function renderTogether(){
   el.banner=markup
   prepareDucks(el)
  }
+ updateCoupleExtras()
  updateMilestone(el,since,days)
  const ring=el.querySelector('.heartbeat'),total=tasks.length,done=tasks.filter(t=>t.done).length
  const percent=total?done*100/total:0
@@ -66,6 +67,7 @@ function preferences(){
  if(remote)$('#disconnect').onclick=()=>endSession()
  if(remote)kisses.preferences()
  seasonalPreference()
+ listOptions()
  wardrobe()
  if(remote)duckPreferences()
  themes.preference()

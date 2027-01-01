@@ -233,8 +233,16 @@ function enableOrderDrag(list,inPanel=false){
  if(inPanel)panel.addEventListener('close',()=>finish(true),{once:true})
  else window.addEventListener('blur',()=>finish(true))
 }
+let pendingUndo=[]
+function preserveUndoPhoto(name,url){
+ for(const {row} of pendingUndo){
+  if(row.cover===name)row.cover=url
+  if(row.photos)row.photos=row.photos.map(s=>s===name?url:s)
+ }
+}
 let undoTimer
 function clearUndo(){
+ pendingUndo=[]
  clearTimeout(undoTimer)
  $('#undoBar').hidden=true
  $('#undoBar button').onclick=null
@@ -249,6 +257,7 @@ function deleteAdventures(items){
  },()=>{
   if(!removed.length||session!==remote)return
   clearUndo()
+  pendingUndo=removed
   const bar=$('#undoBar')
   bar.querySelector('span').textContent=removed.length===1?'Adventure deleted':removed.length+' adventures deleted'
   bar.hidden=false
@@ -264,7 +273,7 @@ function deleteAdventures(items){
   undoTimer=setTimeout(clearUndo,10000)
  })
 }
-function openPhotos(photos,start){
+function openPhotos(photos,start,captions=[]){
  const dialog=$('#gallery'),stage=$('#photoStage'),img=$('#photoStage img')
  const points=new Map()
  let index=start,z=1,x=0,y=0,origin,lastTap=0
@@ -284,7 +293,9 @@ function openPhotos(photos,start){
  }
  function show(i){
   index=(i+photos.length)%photos.length
-  img.src=photos[index]
+  displayPhoto(img,photos[index],true)
+  $('#photoCaption').textContent=captions[index]||''
+  $('#photoCaption').hidden=!captions[index]
   img.alt='Adventure photo '+(index+1)
   $('#slideCount').textContent=(index+1)+' / '+photos.length
   $('#prevPhoto').disabled=$('#nextPhoto').disabled=photos.length<2
@@ -327,6 +338,8 @@ function openPhotos(photos,start){
  stage.onpointercancel=()=>points.clear()
  stage.onwheel=e=>{e.preventDefault();zoom(z+(e.deltaY>0?-.25:.25))}
  dialog.onclose=()=>{
+  img.photoRequest=null
+  $('#photoCaption').textContent=''
   img.removeAttribute('src')
   window.removeEventListener('resize',transform)
   points.clear()
@@ -341,7 +354,7 @@ function seasonalPreference(){
  box.id='seasonPrefs'
  box.innerHTML='<b>Seasonal background</b><div></div>'
  $('#themePreference').after(box)
- const options=['Auto','Spring','Summer','Autumn','Winter','Off']
+ const options=['Auto','Spring','Summer','Autumn','Winter','Rain','Off']
  const select=value=>{
   for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.textContent===value))
  }
@@ -359,10 +372,12 @@ function drawWeather(mode=preferenceValue('weather','Auto')){
  const season=mode==='Auto'?['Spring','Summer','Autumn','Winter'][Math.floor((month-1)/3)]:mode
  $('#together').dataset.outfit=season
  if($('#wardrobe div'))$('#wardrobe div').dataset.outfit=season
+ updateCoupleExtras()
  const previous=$('#weather')
  if(previous?.dataset.season===season)return
  previous?.remove()
  const motifs={
+  Rain:'<path stroke="#82baf5" stroke-width="2" stroke-linecap="round" d="M14 2L7 22"/>',
   Spring:'<path fill="#ec85ab" d="M10 23C-3 12 3 1 10 3L13 7 17 2C29 11 18 20 10 23Z"/><path stroke="#fff" opacity=".8" d="M10 22Q11 14 17 9" fill="none"/>',
   Summer:'<circle cx="12" cy="12" r="10" fill="#ffbc42" opacity=".25"/><path fill="#ffbf35" d="M12 0Q13 11 23 12Q13 13 12 24Q11 13 1 12Q11 11 12 0"/>',
   Autumn:'<path fill="#d47131" d="M2 22Q0 3 22 2Q22 24 2 22"/><path d="M1 23L17 7M8 16V9M12 12H18" fill="none" stroke="#ffcb64" stroke-width="1.5"/>',
@@ -394,7 +409,10 @@ function kissDucks(cuddle=false){
  couple.busy=true
  setTimeout(()=>{couple.busy=false},1800)
  const names=couple.querySelector('.names'),ducks=couple.querySelectorAll('.duckPet')
- const center=couple.getBoundingClientRect().left+couple.offsetWidth/2
+ const bounds=couple.getBoundingClientRect()
+ const center=bounds.left+bounds.width/2
+ const rain=cuddle&&$('#together').dataset.outfit==='Rain'
+ const size=ducks[0].getBoundingClientRect().width
  const opts={duration:1700,easing:'ease-in-out'}
  names.animate([{opacity:1},{opacity:0,offset:.2},{opacity:0,offset:.78},{opacity:1}],opts)
  ducks.forEach((duck,i)=>{
@@ -402,10 +420,23 @@ function kissDucks(cuddle=false){
   const dx=center-rect.left-rect.width/2-side*rect.width*.42
   const pose=(x,y,angle,scale=1)=>({transform:'translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+scale+')'})
   const still=pose(0,0,0),hop=pose(dx*.53,-9,side*-6),touch=pose(dx,0,side*10)
-  const hug=pose(dx+side*rect.width*.11,0,side*14)
-  duck.animate(cuddle?[still,hop,hug,pose(dx+side*rect.width*.11+4,-2,side*14+5),hug,hop,still]:
+  const hugY=rain?size*.45:5
+  const hugX=dx+side*rect.width*.11
+  const hug=pose(hugX,hugY,side*14)
+  duck.animate(cuddle?[still,hop,hug,pose(hugX+(rain?0:4),hugY-2,side*14+(rain?0:5)),hug,hop,still]:
     [still,hop,touch,pose(dx,-3,side*13,1.06),touch,hop,still],opts)
  })
+ if(rain){
+  const canopy=document.createElement('span')
+  canopy.className='umbrella'
+  canopy.style.width=size*2.24+'px'
+  const hats=[0,1].some(n=>outfitFor(n)==='Winter')
+  canopy.style.top=(bounds.height/2-size*(hats?1.24:1.08))+'px'
+  canopy.innerHTML=umbrellaArt
+  couple.append(canopy)
+  setTimeout(()=>canopy.remove(),1600)
+  return
+ }
  const heart=document.createElement('span')
  heart.className='kissPop'
  heart.textContent='♥'

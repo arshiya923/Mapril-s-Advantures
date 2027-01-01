@@ -72,7 +72,7 @@ function repositoryClient({repo,token},store) {
   }
   // Keep photos in the unlocked session only. Each upload uses an immutable filename.
   const byFile=new Map(), byImage=new Map()
-  const photoPath=/^photos\/[0-9a-f-]{36}\.jpg$/
+  const photoPath=albumPath
   function references(rows){
     const names=new Set()
     for(const row of rows)for(const [item,key] of photoSlots(row)){
@@ -93,6 +93,13 @@ function repositoryClient({repo,token},store) {
         if(!photo.sha)throw Error('Missing photo version.')
         await request('/contents/'+name,{sha:photo.sha,message:'Remove an unused adventure photo'},null,'DELETE')
       }
+      if(photo?.content){
+        const backup='data:image/jpeg;base64,'+photo.content.replace(/\s/g,'')
+        removedImages.set(name,backup)
+        preserveUndoPhoto(name,backup)
+        setTimeout(()=>removedImages.delete(name),60000)
+      }
+      store?.photo(name,null).catch(()=>{})
       if(byImage.get(byFile.get(name))===name)byImage.delete(byFile.get(name))
       byFile.delete(name)
     }
@@ -108,32 +115,43 @@ function repositoryClient({repo,token},store) {
     byFile.set(name,url)
     byImage.set(url,name)
   }
-  async function photosFromRepo(data){
-    if(data.version!==2||!Array.isArray(data.tasks))return
-    for(const task of data.tasks)for(const [item,key] of photoSlots(task)){
-      const name=item[key]
-      if(!name||validPhoto(name))continue
-      if(!/^photos\/[0-9a-f-]{36}\.jpg$/.test(name))throw Error('Invalid photo reference.')
-      if(!byFile.has(name)){
-        const image=await request('/contents/'+name)
-        if(image.encoding!=='base64'||!image.content)throw Error('Unable to load a photo.')
-        const url='data:image/jpeg;base64,'+image.content.replace(/\s/g,'')
-        if(!validPhoto(url))throw Error('Invalid photo.')
-        remember(name,url)
-      }
-      item[key]=byFile.get(name)
+  const inflight=new Map(),removedImages=new Map()
+  async function fetchPhoto(name){
+    const cached=await store?.photo(name).catch(()=>null)
+    if(validPhoto(cached))return cached
+    const image=await request('/contents/'+name)
+    if(image?.encoding!=='base64'||!image.content)throw Error('Unable to load photo')
+    const url='data:image/jpeg;base64,'+image.content.replace(/\s/g,'')
+    if(!validPhoto(url))throw Error('Invalid photo')
+    store?.photo(name,url).catch(()=>{})
+    return url
+  }
+  sharedList.photo=name=>{
+    if(!photoPath.test(name))throw Error('Invalid photo')
+    if(byFile.has(name))return byFile.get(name)
+    if(!inflight.has(name))inflight.set(name,fetchPhoto(name).then(url=>{
+      remember(name,url)
+      return url
+    }).finally(()=>inflight.delete(name)))
+    return inflight.get(name)
+  }
+  sharedList.canonicalPhotos=rows=>{
+    for(const task of rows)for(const [item,key] of photoSlots(task)){
+      const url=removedImages.get(item[key])||item[key]
+      if(byImage.has(url))item[key]=byImage.get(url)
     }
   }
   async function photosToRepo(rows){
     const result=rows.map(row=>row.photos?{...row,photos:row.photos.slice()}:{...row})
     for(const task of result)for(const [item,key] of photoSlots(task)){
-      const url=item[key]
-      if(!url)continue
+      const url=removedImages.get(item[key])||item[key]
+      if(!url||photoPath.test(url))continue
       if(!validPhoto(url)||url.length>1200000)throw Error('Invalid or oversized image.')
       if(!byImage.has(url)){
         const name='photos/'+crypto.randomUUID()+'.jpg'
         await request('/contents/'+name,{message:'Add an adventure photo',content:url.split(',')[1]})
         remember(name,url)
+        store?.photo(name,url).catch(()=>{})
       }
       item[key]=byImage.get(url)
     }
@@ -176,7 +194,6 @@ function repositoryClient({repo,token},store) {
         cleaned=retireSections(data)
         const names=references(data.tasks)
         for(const [url,name] of byImage)if(!names.has(name))byImage.delete(url)
-        await photosFromRepo(data)
         const {rows,meta}=readBook(data)
         snapshot={sha:file.sha,rows,meta,names:[...names]}
       } catch {

@@ -71,9 +71,12 @@ function readBook(data){
    row.author=[0,1].includes(t.author)?t.author:null
    for(const key of ['like0','like1'])row[key]=t[key]===true
    for(const key of ['date','finished','reveal'])if(row[key]&&!isDate(row[key]))throw Error('Invalid date')
-   if(validPhoto(t.cover))row.cover=t.cover
+   if(t.cover&&!photoSource(t.cover))throw Error('Invalid photo')
+   if(t.cover)row.cover=t.cover
+   for(const k of ['stars0','stars1'])if(Number.isInteger(t[k])&&t[k]>=1&&t[k]<=5)row[k]=t[k]
+   if(Array.isArray(t.captions))row.captions=t.captions.map(c=>typeof c==='string'?c.slice(0,240):'')
    if(t.photos!==undefined){
-    if(!Array.isArray(t.photos)||!t.photos.every(validPhoto))throw Error('Invalid photos')
+    if(!Array.isArray(t.photos)||!t.photos.every(photoSource))throw Error('Invalid photos')
     row.photos=t.photos.slice()
    }
    if(!categories.includes(row.category))row.category='Other'
@@ -123,7 +126,11 @@ function showPanel(title,body,onSave,saveText='Save'){
  if(!panel.open)panel.showModal()
  panel.scrollTop=0
 }
-panel.onclose=()=>{if(!panel.open)panel.replaceChildren()}
+panel.onclose=()=>{
+ if(panel.open)return
+ panel.querySelectorAll('img').forEach(img=>nearPhotos.unobserve(img))
+ panel.replaceChildren()
+}
 function hasFilters(){return !!($('#query').value||$('#category').value||[...$('#advanced').querySelectorAll('select')].some(s=>s.value))}
 function resetFilters(){
  $('#query').value=''
@@ -165,10 +172,20 @@ function adventureRow(t){
  b[0].onclick=()=>{if(!t.done)celebrate(b[0]);patch(row=>{row.done=!row.done;row.stage=row.done?'Experienced':'Planning';row.finished=row.done?day():''})}
  b[4].onclick=()=>editAdventure(t)
  b[1].onclick=()=>editAdventure(t)
+ if(t.done){
+  const scores=[0,1].filter(n=>t['stars'+n]).map(n=>who(n)+' ★ '+t['stars'+n])
+  if(scores.length){
+   const line=document.createElement('small')
+   line.className='scoreLine'
+   line.textContent=scores.join(' · ')
+   b[1].firstElementChild.append(line)
+  }
+ }
  const photos=[t.cover,...(t.photos||[])].filter(Boolean)
  if(photos.length){
   const group=document.createElement('div')
   group.className='illustratedEntry'
+  if(t.done&&preferenceValue('prints','off')==='on')group.classList.add('polaroid')
   const preview=document.createElement('button')
   preview.type='button'
   preview.className='albumPreview'
@@ -176,8 +193,13 @@ function adventureRow(t){
   const thumbnail=document.createElement('img')
   thumbnail.alt=''
   thumbnail.decoding='async'
-  thumbnail.src=photos[0]
+  if(photos.length===1)displayPhoto(thumbnail,photos[0])
   preview.append(thumbnail)
+  const note=document.createElement('span')
+  note.dir='auto'
+  note.className='printNote'
+  note.textContent=t.captions?.[0]||t.title
+  if(group.classList.contains('polaroid'))preview.append(note)
   let current=0,swiped=false
   if(photos.length>1){
    const dots=document.createElement('span')
@@ -190,7 +212,9 @@ function adventureRow(t){
    let origin
    function showPhoto(next){
     current=(next+photos.length)%photos.length
-    thumbnail.src=photos[current]
+    displayPhoto(thumbnail,photos[current],next!==0)
+    preview.title=t.captions?.[current]||''
+    note.textContent=preview.title||t.title
     const first=Math.min(Math.max(0,current-2),photos.length-count)
     Array.from(dots.children).forEach((dot,i)=>dot.classList.toggle('active',first+i===current))
     preview.setAttribute('aria-label','Open photo '+(current+1)+' of '+photos.length+' for '+t.title)
@@ -221,7 +245,7 @@ function adventureRow(t){
   }
   preview.onclick=e=>{
    if(swiped&&e.detail){swiped=false;return}
-   openPhotos(photos,current)
+   openPhotos(photos,current,t.captions)
   }
   b[1].before(group)
   group.append(preview,b[1])
@@ -280,6 +304,7 @@ function editAdventure(item){
  const t=item||newAdventure(input.value.trim())
  const f=(...args)=>field(t,...args)
  const photos=[t.cover,...(t.photos||[])].filter(Boolean)
+ const captions=photos.map((_,i)=>t.captions?.[i]||'')
  const costs=costLevels.map(level=>'<button type="button" dir="ltr" aria-pressed="'+(t.budget===level)+'">'+level+'</button>').join('')
  let budget=t.budget||'', processing=false
  const by=t.author===null?icon('heart'):profile(t.author)
@@ -298,6 +323,8 @@ function editAdventure(item){
   if(budget)draft.budget=budget
   else delete draft.budget
   draft.finished=draft.done?t.finished||day():''
+  if(captions.some(Boolean))draft.captions=captions.slice()
+  else delete draft.captions
   if(photos.length)draft.cover=photos[0]
   else delete draft.cover
   if(photos.length>1)draft.photos=photos.slice(1)
@@ -306,36 +333,40 @@ function editAdventure(item){
   panel.close()
   save(rows=>{
    const i=rows.findIndex(r=>r.id===draft.id)
+   applyRating(draft,rows[i])
    if(i>=0)rows[i]=draft
    else if(!item)rows.push(draft)
    return rows
   },()=>{if(!item){input.value='';showAddedAdventure(draft.id,draft.done)}})
  })
  const form=$('#editor'),grid=$('#photoGrid'),files=$('#photoFiles'),add=$('#addPhotos')
+ const applyRating=ratingControls(form,t)
  const costButtons=form.querySelectorAll('.costField button')
  for(const btn of costButtons)btn.onclick=()=>{
   budget=budget===btn.textContent?'':btn.textContent
   for(const option of costButtons)option.setAttribute('aria-pressed',String(option.textContent===budget))
  }
  function renderPhotos(){
+  grid.querySelectorAll('img').forEach(img=>nearPhotos.unobserve(img))
   grid.replaceChildren()
   photos.forEach((src,i)=>{
    const tile=document.createElement('div')
    const img=document.createElement('img')
-   img.src=src
+   displayPhoto(img,src)
    img.alt=tr('Photo')+' '+(i+1)
    const remove=document.createElement('button')
    remove.type='button'
    remove.setAttribute('aria-label',tr('Remove')+' '+img.alt)
    remove.textContent='×'
-   remove.onclick=()=>{photos.splice(i,1);renderPhotos();add.focus({preventScroll:true})}
+   remove.onclick=()=>{photos.splice(i,1);captions.splice(i,1);renderPhotos();add.focus({preventScroll:true})}
    const view=document.createElement('button')
    view.type='button'
    view.className='viewPhoto'
    view.setAttribute('aria-label','View photo '+(i+1))
-   view.onclick=()=>openPhotos(photos,i)
+   view.onclick=()=>openPhotos(photos,i,captions)
    view.append(img)
    tile.append(view,remove)
+   photoTools(tile,i,photos,captions,renderPhotos)
    grid.append(tile)
   })
  }
@@ -352,7 +383,7 @@ function editAdventure(item){
    for(const [i,file] of selected.entries()){
     if(!panel.open||!form.isConnected)break
     add.textContent='Compressing '+(i+1)+' of '+selected.length+'…'
-    try{photos.push(await compress(file));renderPhotos()}
+    try{photos.push(await compress(file));captions.push('');renderPhotos()}
     catch{error.textContent=tr('Could not read this photo')+' · '+file.name}
    }
   }finally{

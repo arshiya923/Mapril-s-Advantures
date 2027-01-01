@@ -615,3 +615,55 @@ html.signed-in{overscroll-behavior-y:contain}
  @keyframes swim{0%{transform:translate(-10px,1px) rotate(-6deg)}50%{transform:translate(0,-3px)}100%{transform:translate(10px,2px) rotate(6deg)}}
  @keyframes breathing{from{opacity:.45}to{opacity:1}}
 }
+#listOptions{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:14px}
+#editor #listOptions label{display:flex;align-items:center;gap:10px;min-height:44px;line-height:1.4;font-weight:500}
+#editor #listOptions input{width:19px;height:19px;flex:none;margin:0;accent-color:var(--green)}
+#moreAdventures{display:flex;margin:16px auto;padding:10px 18px;border-radius:18px;color:var(--green);background:var(--tint)}
+#photoGrid:not(:empty){grid-template-columns:repeat(auto-fill,minmax(min(138px,100%),1fr));gap:14px 10px}
+#photoGrid>div{aspect-ratio:auto;display:flex;flex-direction:column;min-width:0;gap:5px}
+#photoGrid button.viewPhoto{position:relative;aspect-ratio:1.25;height:auto;background:var(--tint)}
+#photoGrid div[data-first]::after{position:absolute;top:7px;left:6px;content:attr(data-first);border-radius:14px;padding:4px 8px;background:#120b22cb;font-size:11px;color:white;pointer-events:none}
+.photoTools{display:flex;gap:5px}
+#photoGrid .photoTools button{position:static;border-radius:10px;flex:1;height:36px;color:var(--green);background:var(--tint)}
+#editor #photoGrid input{min-width:0;width:100%;padding:8px;margin:0;font-size:16px}
+#photoCaption{color:white;max-height:22dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;padding:6px 22px;margin:0;line-height:1.6}
+#photoStage img.unavailable{min-width:145px;color:white}
+.ratings .icon{width:25px;height:25px}
+.ratings button{color:var(--green);height:43px;width:42px}
+.ratings button.filled .icon{fill:currentColor}
+.ratings small{margin:0}
+.entry .scoreLine{color:var(--green);font-weight:600}
+.polaroid .albumPreview{border:5px solid #fffaf2;border-bottom-width:26px;background:#fffaf2;border-radius:4px;box-shadow:0 3px 10px #27183235;overflow:visible;rotate:-2deg;width:118px;height:125px}
+.polaroid .albumPreview img{border-radius:2px}
+.printNote{position:absolute;top:100%;left:0;right:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 13px/26px Estedad,Georgia,serif;color:#49342d}
+@media(max-width:620px){.polaroid .albumPreview{width:95%;max-width:290px;height:152px;align-self:center;margin:6px 0 10px}}
+.tracks{position:fixed;pointer-events:none;z-index:19;left:50%;bottom:max(26px,env(safe-area-inset-bottom));display:flex;gap:5px;translate:-50% 0;color:var(--green);filter:drop-shadow(0 1px 2px var(--paper))}
+.tracks span{width:18px;rotate:82deg;animation:tinyStep .72s both}
+.tracks span:nth-child(even){translate:0 -12px;rotate:98deg}
+@keyframes tinyStep{0%,100%{opacity:0}18%,60%{opacity:1}}
+.couple:has(.umbrella) .duckPet:after{visibility:hidden}
+.twins .duckPet:after{content:'✦ ♥';position:absolute;top:-10px;right:-13px;color:var(--green);font-size:13px;white-space:nowrap}
+.twins .duckPet:first-child:after{left:-13px;right:auto}
+#together[data-outfit=Rain] .couple{min-height:clamp(94px,27.82vw,129px);isolation:isolate}
+#together[data-outfit=Rain] .duckPet{z-index:1}
+.umbrella{position:absolute;z-index:0;pointer-events:none;left:50%;translate:-50% 0;animation:canopy 1.6s both;transform-origin:50% 70%}
+.umbrella svg{display:block;width:100%}
+@keyframes canopy{0%,16%,100%{opacity:0;transform:scale(.5)}32%,80%{opacity:1;transform:scale(1)}}
+#weather[data-season=Rain] span{animation:rainfall 2s linear infinite!important}
+@keyframes rainfall{from{transform:translate(18px,0)}to{transform:translate(-35px,112dvh)}}
+@media(prefers-reduced-motion:no-preference){.twins .duckPet:after{animation:twinkle 2s infinite}}
+@media(prefers-reduced-motion:reduce){#weather[data-season=Rain] span{animation:none!important}}
+#editor:has(#themePreference){display:flex;flex-direction:column;gap:12px;padding-bottom:18px}
+#editor:has(#themePreference)>*{margin-block:0;flex-shrink:0}
+#editor:has(#themePreference)>#formError:empty{display:none}
+#editor #seasonPrefs>div{gap:7px;margin-top:12px}
+#editor #wardrobe>div{gap:8px}
+#editor #listOptions label{padding-block:5px}
+#editor #listOptions strong{display:block;margin-bottom:5px}
+#editor #duckPrefs p{margin-block:8px 12px;line-height:1.5}
+#editor #duckPrefs small:empty{display:none}
+#editor #themePreference{border-radius:12px}
+.twins .duckPet:before{content:'♥';position:absolute;z-index:1;bottom:14%;left:50%;translate:-50% 0;font:12px/1 Georgia;color:#e82363;text-shadow:0 0 2px white,0 0 2px white}
+#editor:has(#themePreference){align-items:stretch}
+#editor #wardrobe summary span{margin-inline-start:10px}
+#editor #listOptions label+label{margin-top:4px}

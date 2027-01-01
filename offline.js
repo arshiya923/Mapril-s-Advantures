@@ -46,6 +46,7 @@ async function deviceStore(material,index,create=false,repo='',savedKey=null){
  }
  return {
   saved,key,since:saved?.since||'',loginSalt:saved?.loginSalt,
+  photo:(name,value)=>cachedPhoto(index,repo,key,name,value),
   async put(snapshot,dirty,base=null,cleanup=dirty?this.saved?.cleanup:undefined){
    const iv=crypto.getRandomValues(new Uint8Array(12))
    const value={index,repo,dirty,base,cleanup,since:this.since,loginSalt:this.loginSalt,sha:snapshot.sha,book:book(snapshot.rows,snapshot.meta)}
@@ -137,6 +138,11 @@ function combine(base,local,server){
  const current=new Map(result.rows.map(t=>[t.id,t]))
  const mine=new Map(local.rows.map(t=>[t.id,t]))
  function patch(a,b,c){
+  // Captions follow the order of photos. Do not combine edits from different album orders.
+  const albumChanged=r=>!sameValue(a.cover,r.cover)||!sameValue(a.photos,r.photos)
+  const captionsChanged=r=>!sameValue(a.captions,r.captions)
+  if(((albumChanged(b)&&captionsChanged(c))||(albumChanged(c)&&captionsChanged(b)))&&
+      (!sameValue(b.cover,c.cover)||!sameValue(b.photos,c.photos)||!sameValue(b.captions,c.captions)))return false
   for(const k of new Set([...Object.keys(a),...Object.keys(b)])){
    if(sameValue(a[k],b[k]))continue
    if(!sameValue(c[k],a[k])&&!sameValue(c[k],b[k]))return false
@@ -209,6 +215,7 @@ async function upload(session){
    const newer=store.saved!==saved&&!sameValue(store.saved.book,saved.book)
    const merged=newer?combine(local,deviceSnapshot(store),committed):committed
    if(!merged){session.conflict=true;offlineBanner();return}
+   if(!newer)client.canonicalPhotos(merged.rows)
    await store.put(merged,newer,newer?book(committed.rows,committed.meta):null,[])
    if(remote!==session)return
    session.failures=0
