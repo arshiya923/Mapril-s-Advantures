@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff9f2">
+<title>Mapril’s Advantures · Couple’s Bucket List</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="themes.css">
+
+<header>
+<div class="brand"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#b64c50" d="M18 39C15 35 2 24 2 17a16 16 0 1 1 32 0c0 8-13 19-16 22Z"/><path fill="#fff6e8" d="M18 25C-1 12 14 6 18 13c5-7 19-1 0 12Z"/></svg>Mapril’s Advantures</div>
+<div class="tools">
+<button class="storage" id="connect" title="Open our shared list"><i data-icon="db"></i><span id="status">Shared list</span></button>
+<button id="more" class="square" aria-label="Backup options" aria-expanded="false" aria-controls="menu"><i data-icon="dots"></i></button>
+<div id="menu" hidden><button id="export"><i data-icon="down"></i>Export backup</button><button id="import"><i data-icon="up"></i>Import backup</button></div>
+<input type="file" id="file" hidden accept=".json,application/json">
+</div>
+</header>
+<main>
+<div id="pages" role="navigation" aria-label="Sections"></div>
+<div id="offlineStatus" role="status"></div>
+<div id="listPage">
+<div class="hero">
+<div id="date">Just the two of us</div><h1>Our bucket list</h1>
+<svg id="land" viewBox="0 0 440 160" aria-hidden="true">
+<defs>
+<path id="pine" d="M0 0-5 14-2 13-8 23-4 22-11 34-6 32-14 45-8 43-16 55-2 52-2 61H2V52L15 55 8 43 13 45 6 32 11 34 4 22 8 23 2 13 5 14Z"/>
+<linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".24" stop-color="white"/><stop offset=".92" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+<mask id="edges"><rect width="440" height="160" fill="url(#fade)"/></mask>
+</defs>
+<g mask="url(#edges)">
+<circle cx="287" cy="69" r="42" fill="#ffad72"/>
+<path fill="#f1cfbd" d="M0 141 82 98 99 99 155 69 173 73 211 51 239 71 251 72 297 97 349 66 440 120V160H0Z"/>
+<path fill="#d99c90" d="m0 149 94-34 35-20 20 2 36-15 60 25 40-16 17-2 54-32 21 12 14-3 49 27V160H0Z"/>
+<path fill="#b37e7a" d="M0 153Q60 112 116 119T211 135Q245 111 310 104T440 74V160H0Z"/>
+<path fill="#4d8067" d="M0 160Q68 139 130 121T256 132T440 102V160Z"/>
+<g fill="#386c56"><use href="#pine" transform="translate(312 84) scale(.65)"/><use href="#pine" transform="translate(327 67) scale(.86)"/><use href="#pine" transform="translate(406 64) scale(1.2)"/>
+<path d="M110 160Q229 147 296 121T440 115V160Z"/></g>
+<g fill="#224f40"><use href="#pine" transform="translate(351 49) scale(1.52)"/><use href="#pine" transform="translate(380 29) scale(1.95)"/><use href="#pine" transform="translate(414 86)"/><use href="#pine" transform="translate(289 111) scale(.64)"/><path d="M215 160Q335 116 440 120V160Z"/></g>
+</g>
+<path d="M153 34q6-1 10 5 2-6 9-8m11-12q5 0 8 4 2-5 7-6m-4 21q4-1 7 3 1-4 6-5" fill="none" stroke="#41604c" stroke-width="2" stroke-linecap="round"/>
+</svg>
+</div>
+<form id="add"><i data-icon="circle"></i><input id="title" aria-label="New adventure" placeholder="Our next adventure…" maxlength="500" required autocomplete="off" dir="auto"><button type="button" id="details" title="Add with details" aria-label="Add with details"><i data-icon="edit"></i></button><button class="primary"><i data-icon="plus"></i>Add</button></form>
+<div class="line"><button id="profiles"></button><div id="mode">Saved on this device only</div></div>
+<div id="refine" hidden>
+<label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="Search adventures" aria-label="Search adventures"></label>
+<select id="category" aria-label="Category"></select><button id="matches" aria-pressed="false">♥ Both</button>
+<button id="filters" aria-expanded="false"><i data-icon="filters"></i><span>Filters</span></button>
+</div>
+<div id="advanced" hidden></div>
+<nav aria-label="Filter adventures">
+<button aria-pressed="true">All <span class="count"></span></button>
+<button aria-pressed="false">To do <span class="count"></span></button>
+<button aria-pressed="false">Done <span class="count"></span></button>
+<label class="sort"><i data-icon="sort"></i><span id="sortLabel">Sort</span><select aria-label="Sort adventures"><option>Newest first</option><option>Oldest first</option><option>Starred first</option><option>A–Z</option></select></label>
+</nav>
+<ul></ul>
+<section id="empty" hidden>
+<svg viewBox="0 0 160 120" aria-hidden="true">
+<ellipse cx="82" cy="112" rx="62" ry="5" fill="#eddfd3"/>
+<g transform="rotate(-10 72 63)" stroke="#663e39" stroke-width="2" stroke-linejoin="round">
+<rect x="24" y="27" width="100" height="76" rx="6" fill="#d7a277"/>
+<rect x="21" y="23" width="100" height="76" rx="6" fill="#fffcf0"/>
+<path fill="#fcd1b9" d="M28 30h86v51H28z"/>
+<circle cx="89" cy="48" r="11" stroke="none" fill="#f7955a"/>
+<path d="m28 67 23-21 15 15 9-6 39 22v4H28Z" fill="#94a58a"/>
+<path d="M28 69q22 12 52-1t34-4v17H28Z" fill="#42756b"/>
+<path d="M51 90h39" stroke-linecap="round"/>
+</g>
+<g transform="rotate(13 106 66)" stroke="#663e39" stroke-width="2" stroke-linejoin="round">
+<rect x="80" y="26" width="57" height="80" rx="5" fill="#bd5957"/>
+<rect x="84" y="23" width="57" height="80" rx="5" fill="#ffe5ac"/>
+<path d="M84 36h57M84 90h57" stroke-dasharray="4 4"/>
+<path d="M112 79C75 54 105 40 112 55c10-15 37-1 0 24Z" fill="#d8655c"/>
+</g>
+<path d="M20 12v12m-6-6h12m102-12v10m-5-5h10" stroke="#d78b43" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
+<h2></h2><p></p>
+<div id="ideas"><button>Picnic at sunset</button><button>Take a pottery class</button><button>See the northern lights</button></div>
+</section>
+<footer hidden><span></span><button>Clear done</button></footer>
+</div>
+<section id="other" hidden></section>
+</main>
+<dialog><h2 id="heading"></h2><p></p><input aria-label="Adventure title" maxlength="500" dir="auto"><div class="actions"><button>Cancel</button><button class="primary"></button></div></dialog>
+<dialog id="account" aria-labelledby="accountTitle">
+<h2 id="accountTitle">Our shared list</h2>
+<p id="connected"></p>
+<div id="credentials" hidden>
+<label>Phone number<input id="phone" type="tel" dir="ltr" autocomplete="username" placeholder="+1 202 555 0123"></label>
+<label>Password<input id="passphrase" type="password" autocomplete="current-password" placeholder="Your personal password"></label>
+<label class="device-option"><input id="remember" type="checkbox" checked><span>Stay signed in for 5 years</span></label>
+<small id="deviceNote">Anyone using this browser can open your list.</small>
+<label class="device-option"><input id="keep" type="checkbox"><span>Keep an encrypted offline copy on this device</span></label>
+</div>
+<button id="forget" hidden>Remove offline copy</button>
+<p id="problem" role="alert"></p>
+<div class="actions"><button id="closeAccount">Close</button><button id="disconnect" hidden>Sign out</button><button id="openRepo" class="primary">Connect</button></div>
+</dialog>
+<dialog id="panel" aria-labelledby="panelTitle"></dialog>
+<dialog id="themeDialog" aria-labelledby="themeTitle">
+ <div id="themeBody">
+  <div class="themeTop">
+   <div><small id="themePartner"></small><h2 id="themeTitle"></h2></div>
+   <div id="themeFilters" role="group" aria-label="Theme filters"></div>
+   <button id="dismissTheme" aria-label="Close">×</button>
+  </div>
+  <div id="themeCards"></div>
+ </div>
+ <div id="themeActions">
+  <div class="stepTheme"><button id="prevTheme" aria-label="Previous theme">‹</button><b id="themeSelection" aria-live="polite"></b><button id="nextTheme" aria-label="Next theme">›</button></div>
+  <div class="useTheme"><button id="tryTheme"></button><button class="primary" id="applyTheme"></button></div>
+ </div>
+ <div id="themeFeedback" role="alert" hidden></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="phone.js"></script>
+<script src="github.js"></script>
+<script src="journal.js"></script>
+<script src="features.js"></script>
+<script src="extras.js"></script>
+<script src="offline.js"></script>
+<script src="sessions.js"></script>
+<script src="themes.js"></script>
+<script src="app.js"></script>
+</html>

@@ -1,0 +1,115 @@
+/* Keep gallery samples and the active interface on the same palette. */
+:root[data-theme] {background:var(--paper);accent-color:var(--green)}
+body{isolation:isolate}
+html.romantic body::before,.themeCard::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background-image:var(--wall,none);opacity:.1;background-size:110px;
+}
+html.romantic body::before{
+ position:fixed;background-size:180px;
+ mask-image:linear-gradient(90deg,black,transparent 42%,transparent 58%,black)
+}
+html.romantic main{background:linear-gradient(90deg,transparent,var(--paper) 12%,var(--paper) 88%,transparent)}
+html[data-theme] :is(#menu,#add,#more,dialog,.count){background-color:var(--surface);border-color:var(--line)}
+html[data-theme] :is(#date,#date:before,#problem,#ideas button,.starred,#formError){color:var(--green)}
+html[data-theme] :is(#ideas button,.storage){border-color:var(--line)}
+html[data-theme] :is(.primary,.done .toggle){background:var(--green);color:var(--on)}
+html[data-theme] button:hover,html[data-theme] #more[aria-expanded=true]{background-color:var(--tint)}
+html[data-theme] .primary:hover{background-color:color-mix(in srgb,var(--green),var(--ink) 16%)}
+html[data-theme] .toggle{border-color:var(--muted)}
+html[data-theme] .done .toggle{border-color:var(--green)}
+html[data-theme] .starred svg.icon{fill:var(--sun)}
+html[data-theme] .brand path:first-child{fill:var(--green)}
+html[data-theme] .brand path:last-child{fill:var(--on)}
+html[data-theme] [aria-pressed=true] .count{background:var(--tint)}
+html[data-theme] #add:focus-within{border-color:var(--green)}
+html[data-theme] input::placeholder,html[data-theme] #add>.icon{color:var(--muted)}
+html[data-theme] :focus-visible{outline-color:var(--green)}
+html[data-theme] #toast,html[data-theme] #toast button{color:var(--paper)}
+html[data-theme] #toast button{background:none;text-decoration:underline}
+html[data-theme] #wheel{
+ color:var(--on);background:radial-gradient(circle,var(--green) 28%,transparent 29%),
+ repeating-conic-gradient(var(--green) 0deg 30deg,var(--sun) 30deg 60deg,var(--muted) 60deg 90deg)
+}
+html[data-theme] .pin{background:var(--green);border-color:var(--on)}
+html[data-theme] .pin.visited{background:#146946;border-color:white}
+html[data-theme] #more:hover{background:var(--tint)}
+#themePreference{background:var(--paper);width:100%;margin:18px 0 6px;padding:12px 16px;border:1px solid var(--line);display:flex;justify-content:space-between;text-align:start}
+#themePreference .scene{width:30%;max-width:160px}
+.changeLabel{font-size:14px;color:var(--green);font-weight:600}
+#themeDialog{width:min(1280px,96vw);max-width:none;height:min(900px,94dvh);max-height:none;padding:0;overflow:hidden;color:var(--ink);border:1px solid var(--line);border-radius:22px}
+#themeDialog[open]{display:flex;flex-direction:column;background:var(--paper)}
+#themeDialog::backdrop{background:#100c18aa}
+#themeBody{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
+.themeTop,#themeActions,.stepTheme,.useTheme,#themeFilters,.swatches,.themeName{display:flex;align-items:center;gap:12px}
+.themeTop{justify-content:space-between;padding:24px 32px 20px;position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--line)}
+.themeTop h2{font-size:clamp(30px,3vw,42px);letter-spacing:-1.3px}
+#themePartner{margin:0 0 5px;font-weight:600;color:var(--green)}
+#themeFilters{background:var(--tint);border-radius:13px;padding:5px;gap:3px;margin-inline-start:auto}
+#themeFilters button{font-size:14px;padding:10px 14px;white-space:nowrap}
+#themeFilters button[aria-pressed=true]{background:var(--surface);color:var(--green);box-shadow:0 1px 5px #0001;font-weight:650}
+#dismissTheme,.stepTheme button{width:36px;height:36px;font-size:25px;flex:none}
+#themeCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;padding:23px 30px}
+#themeCards .themeCard{display:block;position:relative;isolation:isolate;text-align:start;overflow:hidden;background:var(--paper);color:var(--ink);border:1px solid #0002;border-radius:16px;box-shadow:0 3px 6px #0001;scroll-margin:125px 0 18px;direction:ltr;--wall:none}
+#themeCards .themeCard:hover{background:var(--paper);box-shadow:0 0 0 2px var(--green)}
+#themeCards .themeCard[aria-pressed=true]{outline:3px solid var(--green);outline-offset:3px}
+#themeCards .themeCard:focus-visible{outline:3px dashed var(--green);outline-offset:2px}
+.themeCard .scene{display:block;width:100%;margin-top:6px}
+.themeName{padding:15px 13px 0;align-items:baseline;gap:8px}
+.themeName small{flex:none;white-space:nowrap;font-size:12px;letter-spacing:1px;color:var(--green);font-weight:bold;margin:0}
+.themeName strong{font:normal 21px/1.15 Georgia,serif;letter-spacing:-.6px}
+.swatches{padding:10px 13px;gap:5px;background:var(--surface)}
+.swatches i{width:16px;height:16px;border-radius:50%}
+.swatches span{margin-inline-start:auto;padding:6px 10px;border-radius:8px;background:var(--green);color:var(--on);font-size:13px;font-weight:600}
+#themeActions{justify-content:space-between;padding:13px 28px;background:var(--surface);border-top:1px solid var(--line);flex-wrap:wrap}
+#themeSelection{direction:ltr;text-align:center;font-size:15px}
+#tryTheme{padding:10px 13px}
+#themeFeedback{padding:8px 14px;color:var(--green);text-align:center}
+#themeDialog.trying{position:fixed;inset:auto 0 12px;margin:0 auto;width:fit-content;max-width:96vw;height:fit-content;box-shadow:0 8px 30px #0003;border-radius:15px}
+#themeDialog.trying::backdrop,.previewTheme #panel::backdrop{background:transparent}
+.previewTheme #panel{opacity:0}
+[dir=rtl] .stepTheme button{transform:scaleX(-1)}
+[dir=rtl] .themeTop h2{letter-spacing:0}
+@media(max-width:1160px){#themeCards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:940px){
+ #themeCards{grid-template-columns:repeat(3,minmax(0,1fr));padding:18px}
+ .themeTop{padding:18px;flex-wrap:wrap}
+ #themeFilters{order:3;width:100%;justify-content:space-between}
+ #themeFilters button{flex:1}
+ #themeCards .themeCard{scroll-margin-top:158px}
+}
+@media(max-width:710px){
+ #themeCards{grid-template-columns:repeat(2,minmax(0,1fr));padding:15px;gap:13px}
+ .themeName{padding:12px 9px 0;gap:5px;min-height:52px}
+ .themeName strong{font-size:16px}
+ .themeName small{font-size:10px}
+ .swatches{padding:8px;gap:4px}
+ .swatches i{width:12px;height:12px}
+ .swatches span{padding:5px 7px;font-size:11px}
+ #themeActions{justify-content:center;gap:6px;padding:8px 12px}
+ .stepTheme,.useTheme{width:100%;justify-content:space-between}
+ .useTheme button{flex:1;white-space:nowrap}
+ #themeFilters button{font-size:12px;padding:8px 4px}
+ .themeTop{padding:12px 14px}
+ #themePreference{padding:11px;flex-wrap:wrap}
+ #themeSelection{font-size:14px}
+ html.romantic body::before{mask-image:none;opacity:.085;background-size:100px}
+ html.romantic main{background:none}
+}
+@media(max-width:380px){
+ .themeName strong{font-size:15px}
+ .swatches i:last-of-type{display:none}
+ #themeFilters button{font-size:11px}
+ .themeTop h2{font-size:24px}
+}
+@media(max-height:500px){.themeTop{position:static}#themeDialog[open]{max-height:96dvh}}
+@media print{.romantic body::before{display:none}}
+
+@media(min-width:1161px){
+ #themeBody:has([data-group="Romantic"][aria-pressed=true]) #themeCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:711px){.themeName{min-height:57px}}
+.themeName strong{overflow-wrap:normal}
+#themeCards .themeCard{align-self:stretch;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:0}
+#themeCards .themeCard .scene{margin-top:auto}
+#themeCards .themeCard[hidden]{display:none}
