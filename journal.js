@@ -48,6 +48,8 @@ function readBook(data){
   ids.add(t.id)
   const row={...newAdventure(t.title,t.id),author:null,done:t.done,star:t.star,created:t.created}
   if(data.version===2){
+   if(Number.isSafeInteger(t.rank))row.rank=t.rank
+   if(t.restored===true)row.restored=true
    for(const key of adventureFields)if(typeof t[key]==='string')row[key]=t[key]
    const comments=t.comments??[]
    if(!Array.isArray(comments)||comments.some(c=>!c||![0,1].includes(c.author)||typeof c.text!=='string'||typeof c.date!=='string'||!isDate(c.date)))throw Error('Invalid comments')
@@ -118,13 +120,13 @@ function resetFilters(){
  document.querySelectorAll('#category,#advanced select').forEach(s=>s.selectedIndex=0)
 }
 function filtered(rows){
- const query=$('#query').value.trim().toLowerCase()
+ const query=searchKey($('#query').value)
  const filters=[...$('#advanced').querySelectorAll('select')]
  return rows.filter(t=>{
   if(concealed(t))return !hasFilters()
   return (!$('#category').value||t.category===$('#category').value)&&
    filters.every(s=>!s.value||(s.name==='heart'?t['like'+me()]:String(t[s.name])===s.value))&&
-   [t.title,t.tags,t.description,t.location,t.city,t.country,t.category,tr(t.category),who(t.author)].join(' ').toLowerCase().includes(query)
+   searchKey([t.title,t.tags,t.description,t.location,t.city,t.country,t.category,tr(t.category),who(t.author)].join(' ')).includes(query)
  })
 }
 function adventureRow(t){
@@ -150,12 +152,20 @@ function adventureRow(t){
  })
  const patch=fn=>save(rows=>{const item=rows.find(r=>r.id===t.id);if(item)fn(item);return rows})
  b[0].onclick=()=>{if(!t.done)celebrate(b[0]);patch(row=>{row.done=!row.done;row.stage=row.done?'Experienced':'Planning';row.finished=row.done?day():''})}
- b[1].onclick=b[4].onclick=()=>editAdventure(t)
+ b[4].onclick=()=>editAdventure(t)
+ b[1].onclick=e=>e.target.tagName==='IMG'?openPhotos([t.cover,...(t.photos||[])],0):editAdventure(t)
+ if(t.date&&!t.done){
+  const badge=document.createElement('small')
+  badge.className='countdown'
+  badge.dataset.target=t.date
+  badge.textContent=countdown(t.date)
+  b[1].querySelector('span').append(badge)
+ }
  b[2].onclick=()=>{if(!liked)celebrate(b[2]);patch(row=>row['like'+me()]=!row['like'+me()])}
  b[3].onclick=()=>patch(row=>row.star=!row.star)
  b[5].onclick=()=>promptAction('Delete adventure?',
   '“'+t.title+'” will be removed from your list.'+(t.cover||t.photos?.length?' Photos used only here will also be deleted.':''),
-  'Delete',()=>save(rows=>rows.filter(r=>r.id!==t.id),()=>notify(tr('Adventure deleted'))))
+  'Delete',()=>deleteAdventures([t]))
  return li
 }
 async function compress(file){
@@ -222,7 +232,13 @@ function editAdventure(item){
    remove.setAttribute('aria-label',tr('Remove')+' '+img.alt)
    remove.textContent='×'
    remove.onclick=()=>{photos.splice(i,1);renderPhotos();add.focus({preventScroll:true})}
-   tile.append(img,remove)
+   const view=document.createElement('button')
+   view.type='button'
+   view.className='viewPhoto'
+   view.setAttribute('aria-label','View photo '+(i+1))
+   view.onclick=()=>openPhotos(photos,i)
+   view.append(img)
+   tile.append(view,remove)
    grid.append(tile)
   })
  }

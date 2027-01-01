@@ -36,7 +36,7 @@ const vault = {version:2, entries}
 const sensitive = [token,repo,...(since?[since]:[]),...users.flatMap(user => [user.phone,user.password])]
 
 await mkdir('dist/icons/love',{recursive:true})
-const assets = ['index.html','styles.css','extras.js','offline.js','sessions.js','themes.js','kisses.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','github.js','app.js','vault.json']
+const assets = ['index.html','styles.css','extras.js','offline.js','sessions.js','themes.js','kisses.js','adventures.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','github.js','app.js','vault.json']
 const html = await readFile('index.html','utf8')
 await writeFile('dist/index.html',html.replace('<html lang="en">','<html lang="en" data-shared>'))
 for (const asset of assets.slice(1,-1)) await copyFile(asset,'dist/'+asset)

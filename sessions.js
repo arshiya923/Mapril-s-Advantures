@@ -65,6 +65,7 @@ async function endSession(expired=false,external=false){
  kisses.stop(remote,external)
  const id=remote?.remembered?.id
  remote=null
+ $('#releaseNotes').close()
  themes.dismiss()
  if(panel.open)panel.close()
  if(dialog.open)dialog.close()
@@ -122,6 +123,7 @@ async function resumeSession(showLogin=true){
   displayRemote(snapshot)
   scheduleExpiry()
   themes.welcome()
+  showReleaseNotes()
   if(cached){
    mode.textContent=tr('Checking for changes…')
    queueMicrotask(checkChanges)

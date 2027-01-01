@@ -26,7 +26,7 @@ const choiceIcons={
  '':'—',Other:'✨',Travel:'✈️',Food:'🍜',Outdoors:'🏕️',Entertainment:'🎬',Romantic:'💗',Creative:'🎨',
  'At home':'🏡',Luxury:'💎',Challenges:'🏆','Personal growth':'🌱',Surprises:'🎁',Spontaneous:'⚡','Future us':'💌',
  Dreaming:'💭',Planning:'📝',Scheduled:'📅',Experienced:'✅','Do it again':'🔁',
- 'All categories':'🗂️',Status:'📌',Priority:'🎯',Season:'🍂',Hearts:'💕','My likes':'❤️','Suggested by':'👥',
+ 'Manual order':'⠿','All categories':'🗂️',Status:'📌',Priority:'🎯',Season:'🍂',Hearts:'💕','My likes':'❤️','Suggested by':'👥',
  Spring:'🌷',Summer:'☀️',Autumn:'🍁',Winter:'❄️','Any season':'🌍','Newest first':'🆕','Oldest first':'🕰️','Starred first':'⭐','A–Z':'🔤',
  Normal:'🔵',High:'🔥',Low:'🍃'
 }

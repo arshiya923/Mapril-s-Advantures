@@ -8,15 +8,47 @@ function initFeatures(){
  applyPrefs()
  if(deployed&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify(tr('Offline mode unavailable')))
 }
+// Increment for each release with new notes, independently of cache rebuilds.
+const notesRelease='ducklings-1'
+function showReleaseNotes(){
+ const popup=$('#releaseNotes')
+ if(!deployed||!remote||remote.notesSeen||document.hidden||document.querySelector('dialog[open]'))return
+ const key='mapril.notes.'+location.pathname+'.'+me()
+ try{if(localStorage.getItem(key)===notesRelease){remote.notesSeen=true;return}}catch{}
+ popup.showModal()
+ remote.notesSeen=true
+ try{localStorage.setItem(key,notesRelease)}catch{}
+}
+document.addEventListener('close',()=>queueMicrotask(showReleaseNotes),true)
+document.addEventListener('visibilitychange',showReleaseNotes)
+document.querySelector('#releaseNotes button').onclick=()=>$('#releaseNotes').close()
+
 function renderTogether(){
  const el=$('#together'),since=remote?.sharedList.since||meta.since
  if(deployed&&!remote){el.hidden=true;el.replaceChildren();return}
- const portrait=n=>profile(n,'print print'+n)
+ const portrait=duckPortrait
  const name=n=>'<bdi>'+esc(who(n))+'</bdi>'
- const names='<div class="couple">'+portrait(0)+'<div class="names'+(who(0).length+who(1).length>14?' longNames':'')+'">'+name(0)+icon('heart')+name(1)+'</div>'+portrait(1)+'</div>'
+ const names='<div class="couple">'+portrait(0)+'<div class="names'+(who(0).length+who(1).length>14?' longNames':'')+'">'+name(0)+'<span class="heartbeat" role="img" dir="ltr"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="completion" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" transform="rotate(-90 50 50)"/></svg><i>♥</i><strong></strong><small></small></span>'+name(1)+'</div>'+portrait(1)+'</div>'
  const days=since?Math.max(0,Math.round((Date.parse(day())-Date.parse(since))/86400000)):0
  el.hidden=false
- el.innerHTML=names+(since?'<div class="anniversary"><span>'+tr('Together since')+' <time datetime="'+esc(since)+'">'+esc(displayDate(since))+'</time></span><strong>'+days.toLocaleString(persian?'fa-IR':'en-US')+' '+tr('days together')+'</strong></div>':'')
+ const markup=names+(since?'<div class="anniversary"><span>'+tr('Together since')+' <time datetime="'+esc(since)+'">'+esc(displayDate(since))+'</time></span><strong>'+days.toLocaleString(persian?'fa-IR':'en-US')+' '+tr('days together')+'</strong></div>':'')
+ if(el.banner!==markup||!el.firstChild){
+  el.innerHTML=markup
+  el.banner=markup
+  prepareDucks(el)
+ }
+ const ring=el.querySelector('.heartbeat'),total=tasks.length,done=tasks.filter(t=>t.done).length
+ const percent=total?done*100/total:0
+ const label=done+' of '+total+' adventures completed'
+ if(ring.getAttribute('aria-label')===label)return
+ ring.setAttribute('aria-label',label)
+ ring.title=label
+ ring.querySelector('strong').textContent=Math.round(percent)+'%'
+ ring.querySelector('small').textContent=done+' of '+total
+ const arc=ring.querySelector('.completion')
+ arc.getBoundingClientRect()
+ arc.style.strokeDashoffset=100-percent
+ arc.style.opacity=done?'1':'0'
 }
 function calendarFile(t){
  const clean=t.title.replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,' ')
@@ -32,6 +64,8 @@ function preferences(){
  showPanel('Preferences','<button id="themePreference" type="button"></button>'+signOut)
  if(remote)$('#disconnect').onclick=()=>endSession()
  if(remote)kisses.preferences()
+ seasonalPreference()
+ if(remote)duckPreferences()
  themes.preference()
 }
 const translations={

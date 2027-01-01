@@ -57,7 +57,7 @@ const kisses=(()=>{
   if(!current(s)||!s.remembered||!supported()||Notification.permission!=='default'||read(me()).asked)return
   if(document.querySelector('dialog[open]')||document.hidden)return
   try{write(me(),{...read(me()),asked:true})}catch{return}
-  get('kissIntro').textContent='Let '+who(1-me())+' send a kiss to this device, even when Mapril is closed. Their name may appear on your lock screen.'
+  get('kissIntro').textContent='Let '+who(1-me())+' send you kisses and get notified when they add an adventure or like yours. Their name may appear on your lock screen.'
   get('kissError').textContent=''
   prompt.showModal()
  }
@@ -89,6 +89,7 @@ const kisses=(()=>{
  }
  function receive(n,reply){
   if(!remote||me()!==n)return
+  kissDucks()
   burst()
   notify('💋 '+who(1-n)+' sent you a kiss!')
   if(reply&&!document.querySelector('dialog[open]')){
@@ -98,6 +99,7 @@ const kisses=(()=>{
   }
  }
  navigator.serviceWorker?.addEventListener('message',e=>{
+  if(e.data?.type==='mapril-activity'&&remote&&me()===e.data.partner)checkChanges()
   if(e.data?.type==='mapril-kiss')receive(e.data.partner,e.data.reply)
  })
  for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{
@@ -169,7 +171,7 @@ const kisses=(()=>{
   const reg=await registration()
   const sub=await reg.pushManager.getSubscription()
   if(sub)await sub.unsubscribe()
-  if(reg.getNotifications)for(const note of await reg.getNotifications())if(note.tag?.startsWith('mapril-kiss'))note.close()
+  if(reg.getNotifications)for(const note of await reg.getNotifications())if(note.tag?.startsWith('mapril-'))note.close()
   if(!external&&navigator.onLine&&s.sharedList.kisses){
    await s.sharedList.kisses(devices(n),old=>old&&({devices:old.devices.filter(d=>d.id!==state.id)}))
   }
@@ -201,7 +203,7 @@ const kisses=(()=>{
  function preferences(){
   const section=document.createElement('section')
   section.id='kissPrefs'
-  section.innerHTML='<div><span aria-hidden="true">💋</span><div><b>Kiss notifications</b><small id="kissCount"></small></div><button type="button" id="kissToggle"></button></div>'+
+  section.innerHTML='<div><span aria-hidden="true">💋</span><div><b>Partner notifications</b><small>Kisses, new adventures and likes</small><small id="kissCount"></small></div><button type="button" id="kissToggle"></button></div>'+
    '<small role="status" id="kissStatus"></small>'
   get('disconnect').before(section)
   paint()
@@ -222,6 +224,7 @@ const kisses=(()=>{
   if(now-(read(n).last||0)<10000)return notify('Wait a few seconds before sending another kiss.')
   s.sendingKiss=true
   send.disabled=true
+  kissDucks()
   burst()
   notify('Kiss sent to '+who(1-n)+' 💋')
   void deliverKiss(s,n,now)

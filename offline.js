@@ -200,7 +200,7 @@ async function upload(session){
    await store.put(deviceSnapshot(store),true,latest.base,names)
   })
   const sha=sameValue(next.rows,server.rows)&&sameValue(next.meta,server.meta)?server.sha:
-   (await client({tasks:next.rows,meta:next.meta,sha:server.sha,names:server.names,prepare})).sha
+   (await client({tasks:next.rows,meta:next.meta,sha:server.sha,names:server.names,previous:server.rows,prepare})).sha
   if(remote!==session)return
   if(store.saved.cleanup?.length)await client.cleanup(store.saved.cleanup)
   const committed={...next,sha}

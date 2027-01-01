@@ -21,6 +21,7 @@ token = 'github_pat_' + secrets.token_hex(32)
 repo = 'example/mapril-private'
 file = {}
 photos = {}
+commits = []
 requests = []
 errors = []
 private = True
@@ -39,6 +40,7 @@ def github(route):
                 status = 409
             else:
                 file.update(type='file',encoding='base64',sha=str(int(file.get('sha','0'))+1),content=body['content'])
+                commits.append(body['message'])
                 result = {'content':file}
         elif not file:
             status = 404
@@ -99,7 +101,7 @@ def add(p,title):
     p.get_by_text(title,exact=True).wait_for()
 
 with tempfile.TemporaryDirectory() as temp:
-    for asset in ('index.html','styles.css','extras.js','offline.js','sessions.js','themes.js','kisses.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
+    for asset in ('index.html','styles.css','extras.js','offline.js','sessions.js','themes.js','kisses.js','adventures.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
         (Path(temp)/asset).parent.mkdir(exist_ok=True,parents=True)
         shutil.copy(root/asset,Path(temp)/asset)
     env = dict(os.environ,TOGETHER_SINCE='2020-03-21',USER_1_PHONE=phone,USER_1_PASSWORD=password,USER_2_PHONE=other,USER_2_PASSWORD=second,MAPRIL_TOKEN=token,DATA_REPO=repo)
@@ -145,6 +147,7 @@ with tempfile.TemporaryDirectory() as temp:
         unlock(p)
         p.wait_for_selector('#account',state='hidden')
         choose(p,'22')
+        p.click('#releaseNotes button')
         assert p.locator('.task').count()==0
         title = 'Café in Paris 🥐'
         initial_sha=int(file['sha'])
@@ -156,6 +159,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert int(file['sha'])==initial_sha
         synced(p)
         assert int(file['sha'])==initial_sha+1
+        assert commits[-1]=='Mapril alert 0 added'
         assert p.locator('#together time').get_attribute('datetime')=='2020-03-21'
         assert not p.locator('#menu,#connect,#import,#export,#people').count()
         assert p.is_visible('#settings svg')
@@ -193,9 +197,15 @@ with tempfile.TemporaryDirectory() as temp:
         p.wait_for_selector('.entry > img')
         synced(p)
         assert len(photos)==2
+        assert commits[-1]=='Update our bucket list'
+        p.click('.entry > img')
+        p.click('#nextPhoto')
+        assert p.inner_text('#slideCount')=='2 / 2'
+        p.click('#closePhotos')
         q = page(browser,url,1440)
         unlock(q,second,'۰۰۱۲۰۲۵۵۵۰۱۲۴')
         choose(q,'26')
+        q.click('#releaseNotes button')
         q.get_by_text(title,exact=True).wait_for()
         assert p.locator('html').get_attribute('data-theme')=='22'
         q.click('#settings')
@@ -222,6 +232,7 @@ with tempfile.TemporaryDirectory() as temp:
         q.click('.toggle')
         q.wait_for_selector('.done')
         p.wait_for_selector('.done',timeout=8500)
+        assert 'Mapril alert 1 liked' in commits
         p.fill('#title','Tokyo')
         p.press('#title','Enter')
         p.get_by_text('Tokyo',exact=True).wait_for()
@@ -288,6 +299,15 @@ with tempfile.TemporaryDirectory() as temp:
         q.get_by_text('Tokyo',exact=True).wait_for(state='detached')
         assert len(photos)==1
         q.context.set_offline(False)
+        synced(q)
+        assert not photos
+        q.click('#undoBar button')
+        q.get_by_text('Tokyo',exact=True).wait_for()
+        synced(q)
+        assert len(photos)==1 and commits[-1]=='Update our bucket list'
+        q.locator('.row').filter(has_text='Tokyo').locator('.danger').click()
+        q.click('#confirmAction .primary')
+        q.get_by_text('Tokyo',exact=True).wait_for(state='detached')
         synced(q)
         assert not photos
         # Check the actual shared-list controls across a page boundary.
@@ -371,6 +391,7 @@ with tempfile.TemporaryDirectory() as temp:
         r=page(browser,url,390)
         unlock(r)
         choose(r,'14')
+        r.click('#releaseNotes button')
         r.wait_for_selector('.entry')
         r.evaluate('navigator.serviceWorker.ready.then(() => true)')
         r.context.set_offline(True)
@@ -461,6 +482,7 @@ with tempfile.TemporaryDirectory() as temp:
         tab.clock.set_fixed_time('2027-05-01T12:00:00Z')
         tab.goto(url)
         unlock(tab)
+        tab.click('#releaseNotes button')
         tab.wait_for_selector('.entry')
         assert tab.evaluate('async()=>{const s=await sessionRecord();return !s.key.extractable && s.expires===Date.parse("2032-05-01T12:00:00Z") && !s.token && !s.password}')
         ctx.close()
@@ -481,6 +503,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert not tab.evaluate('sessionRecord()')
         unlock(tab)
         tab.wait_for_selector('.entry')
+        assert not tab.is_visible('#releaseNotes')
         twin=ctx.new_page()
         twin.goto(url)
         twin.wait_for_selector('.entry')
@@ -490,6 +513,7 @@ with tempfile.TemporaryDirectory() as temp:
         twin.reload()
         twin.wait_for_selector('#passphrase')
         unlock(twin,second,other)
+        twin.click('#releaseNotes button')
         twin.wait_for_selector('.entry')
         assert twin.evaluate('remote.sharedList.partner')==1
         assert twin.locator('html').get_attribute('data-theme')=='07'

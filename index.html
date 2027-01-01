@@ -15,6 +15,7 @@
 <script defer src="sessions.js"></script>
 <script defer src="themes.js"></script>
 <script defer src="kisses.js"></script>
+<script defer src="adventures.js"></script>
 <script defer src="app.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/love/apple-touch-icon.png">
@@ -79,8 +80,9 @@
 <button aria-pressed="true">All <span class="count"></span></button>
 <button aria-pressed="false">To do <span class="count"></span></button>
 <button aria-pressed="false">Done <span class="count"></span></button>
-<div class="sort"><select aria-label="Sort adventures"><option>Newest first</option><option>Oldest first</option><option>Starred first</option><option>A–Z</option></select></div>
+<div class="sort"><select aria-label="Sort adventures"><option>Newest first</option><option>Oldest first</option><option>Starred first</option><option>A–Z</option><option>Manual order</option></select></div>
 </nav>
+<button id="arrange" hidden>⠿ &nbsp;Reorder adventures</button>
 <ul id="adventures"></ul>
 <div id="pager" role="group" aria-label="Adventure pages" hidden>
  <button id="previousPage" aria-label="Previous page" aria-controls="adventures"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -159,5 +161,26 @@
  <button id="allowKisses" class="primary">Enable notifications</button>
  <button id="laterKisses">Maybe later</button>
 </dialog>
+<dialog id="releaseNotes" aria-labelledby="releaseTitle">
+ <div class="releaseHeart" aria-hidden="true">♥</div>
+ <h2 id="releaseTitle">What’s new</h2>
+ <ul role="list">
+  <li><i data-icon="star"></i>Tap a duck to make it blush or drag the ducks together for a cuddle. They dress for the season and sleep at night.</li>
+  <li><i data-icon="heart"></i>Turn on shared presence in Preferences to see when you’re here together.</li>
+  <li><i data-icon="progress"></i>Watch the ring between your names fill as you finish adventures.</li>
+  <li><i data-icon="search"></i>See days remaining and search in Persian or English.</li>
+  <li><i data-icon="sort"></i>Drag adventures to reorder them. Undo deletions within 10 seconds.</li>
+  <li><i data-icon="photo"></i>Swipe through photos and pinch to zoom.</li>
+  <li><i data-icon="leaf"></i>Try seasonal backgrounds in Preferences.</li>
+  <li><i data-icon="heart"></i>Send a kiss to see the ducks meet. Get alerts for new adventures and likes on yours.</li>
+ </ul>
+ <button type="button" class="primary" autofocus>Got it</button>
+</dialog>
+<dialog id="gallery" aria-label="Adventure photos">
+ <div class="galleryBar"><span id="slideCount" aria-live="polite"></span><button id="closePhotos" aria-label="Close photos">×</button></div>
+ <div id="photoStage"><img alt="" draggable="false"></div>
+ <div class="galleryBar"><button id="prevPhoto" aria-label="Previous photo">‹</button><button id="lessZoom" aria-label="Zoom out">−</button><button id="resetZoom">100%</button><button id="moreZoom" aria-label="Zoom in">+</button><button id="nextPhoto" aria-label="Next photo">›</button></div>
+</dialog>
+<div id="undoBar" hidden role="status"><span></span><button>Undo</button></div>
 <div id="toast" role="status" hidden></div>
 </html>

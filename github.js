@@ -193,11 +193,32 @@ function repositoryClient({repo,token},store) {
     const used=references(rows)
     const removed=(payload.names||[]).filter(name=>!used.has(name))
     if(removed.length&&payload.prepare)await payload.prepare(removed)
-    const result=await writeList(JSON.stringify(book(rows,payload.meta)),payload.sha,'Update our bucket list')
+    const result=await writeList(JSON.stringify(book(rows,payload.meta)),payload.sha,activityMessage(payload.previous,rows,sharedList.partner))
     if(removed.length&&!payload.prepare)await cleanup(removed)
     return result
   }
   sharedList.cleanup=cleanup
+  // Only touch purpose-created presence issues. No list commits or Actions runs.
+  let nextPulse=0
+  sharedList.presence=async(create,active)=>{
+    if(Date.now()<retryAt||!active())return
+    const info=await request('')
+    if(!info.private||!info.has_issues)throw Error('Enable Issues in the private data repository.')
+    const issues=await request('/issues?state=open&sort=updated&direction=desc&per_page=100')
+    const n=sharedList.partner
+    const title=i=>'Mapril duck presence '+(i+1)
+    const find=i=>issues.find(t=>!t.pull_request&&Number.isSafeInteger(t.number)&&t.title===title(i)&&/^Mapril presence v1 [0-9]{13}$/.test(t.body))
+    const mine=find(n),other=find(1-n)
+    if(!active())return
+    if(!mine&&!create)throw Error('Enable presence again to set up the private issue.')
+    if(create||Date.now()>=nextPulse){
+      const body='Mapril presence v1 '+Date.now()
+      if(mine)await request('/issues/'+mine.number,{body},null,'PATCH')
+      else await request('/issues',{title:title(n),body},null,'POST')
+      nextPulse=Date.now()+55000
+    }
+    return other?Date.parse(other.updated_at):0
+  }
   // Separate files prevent a notification from overwriting pending adventures.
   sharedList.kisses=async(name,change)=>{
     if(!/^(config|devices-[01]|request)$/.test(name))throw Error('Invalid notification file.')
@@ -225,4 +246,17 @@ function repositoryClient({repo,token},store) {
     const result = await request(path,body)
     return {sha:result.content.sha}
   }
+}
+
+// Use the existing private list commit to trigger one notification per batch.
+// Titles, photo paths and names never go into the commit message.
+function activityMessage(previous,rows,partner){
+ const normal='Update our bucket list'
+ if(!previous||![0,1].includes(partner))return normal
+ const before=new Map(previous.map(t=>[t.id,t]))
+ const added=rows.some(t=>!before.has(t.id)&&t.author===partner&&!t.restored)
+ const key='like'+partner
+ const liked=rows.some(t=>t.author===1-partner&&t[key]&&before.has(t.id)&&!before.get(t.id)[key])
+ if(!added&&!liked)return normal
+ return 'Mapril alert '+partner+' '+(added&&liked?'both':added?'added':'liked')
 }

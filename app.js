@@ -2,6 +2,9 @@
 
 const $=s=>document.querySelector(s)
 const paths={
+ progress:'M12 2a10 10 0 1 0 10 10M16 3l.1.05M20.8 7l.05.1M7.5 12l3 3 6-6',
+ photo:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 4-5 5 6M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+ leaf:'M4 20 15 9M6 18C-2 3 14 7 21 3c0 12-4 19-15 15Z',
  refresh:'M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6',
  signOut:'M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5',
  gear:'M10 2h4l.6 2.5 1.9 1.1 2.5-.7 2 3.5-1.9 1.8v3.6l1.9 1.8-2 3.5-2.5-.7-1.9 1.1L14 22h-4l-.6-2.5-1.9-1.1-2.5.7-2-3.5 1.9-1.8v-3.6L3 8.4l2-3.5 2.5.7 1.9-1.1ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
@@ -88,11 +91,13 @@ function render(){
  const visible=filtered(tasks.filter(t=>!filter||t.done===(filter===2)))
  const order=$('.sort select').selectedIndex
  visible.sort((a,b)=>{
+  if(order===4)return manualOrder(a,b)
   if(order===3)return a.title.localeCompare(b.title)
   if(order===2&&a.star!==b.star)return b.star-a.star
   return order===1?a.created-b.created:b.created-a.created
  })
  // Resolve the destination only after the saved rows are filtered and sorted.
+ $('#arrange').hidden=order!==4||tasks.length<2
  const list=$('#adventures')
  const pages=Math.max(1,Math.ceil(visible.length/pageSize))
  const addedIndex=addedAdventureId===null?-1:visible.findIndex(t=>t.id===addedAdventureId)
@@ -134,6 +139,7 @@ const passphrase=$('#passphrase')
 const account=$('#account')
 const mode=$('#mode')
 function switchView(){
+ resetAdventures()
  document.documentElement.classList.toggle('signed-in',!!remote)
  $('dialog input').value=''
  $('dialog .primary').onclick=null
@@ -201,8 +207,8 @@ async function sync(update,after,live=false){
    await keepCopy(session,snapshot)
    return notify('The list changed on another device. Check the update and retry.')
   }
-  const rows=mutate(update,snapshot.rows,snapshot.meta)
-  const saved=await session.sharedList({tasks:rows,meta:snapshot.meta,sha:snapshot.sha,names:snapshot.names})
+  const rows=mutate(update,structuredClone(snapshot.rows),snapshot.meta)
+  const saved=await session.sharedList({tasks:rows,meta:snapshot.meta,sha:snapshot.sha,names:snapshot.names,previous:snapshot.rows})
   lock(false)
   after?.()
   changes?.postMessage(saved.sha)
@@ -259,6 +265,7 @@ $('#openRepo').onclick=async()=>{
   displayRemote(snapshot)
   account.close()
   themes.welcome()
+  showReleaseNotes()
  }catch(error){problem.textContent=tr(message(error))}
  finally{lock(false);if(account.open&&!remote)passphrase.focus()}
 }
@@ -336,7 +343,8 @@ if(installRequired){
 }catch{queueMicrotask(()=>{unavailable();if(deployed)resumeSession()})}
 window.addEventListener('focus',()=>{if((!deployed||remote)&&!restoring&&(db||remote)&&!dialog.open&&!account.open&&!panel.open&&!themes.open)save()})
 tabs.forEach((button,i)=>button.onclick=()=>{filter=i;firstPage()})
-$('.sort select').onchange=firstPage
+$('.sort select').onchange=()=>{rememberSort();firstPage()}
+$('#arrange').onclick=arrangeAdventures
 $('#add').onsubmit=e=>{
  e.preventDefault()
  const title=input.value.trim()
@@ -367,7 +375,7 @@ function promptAction(heading,detail,label,action,value){
  if(!field.hidden)field.select()
  else $('dialog button').focus()
 }
-$('footer button').onclick=()=>promptAction('Clear done?','Remove finished adventures and their unshared photos? GitHub keeps earlier versions.','Clear',()=>save(rows=>rows.filter(t=>!t.done)))
+$('footer button').onclick=()=>promptAction('Clear done?','Remove finished adventures and their unshared photos? GitHub keeps earlier versions.','Clear',()=>deleteAdventures(tasks.filter(t=>t.done)))
 function downloadBook(data){
  if(!db&&!remote)return unavailable()
  const link=document.createElement('a')
@@ -377,6 +385,7 @@ function downloadBook(data){
  setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 initJournal()
+initAdventures()
 if(deployed)mode.textContent=tr('Restoring session…')
 window.addEventListener('pageshow',event=>{
  if(event.persisted&&remote)location.reload()
