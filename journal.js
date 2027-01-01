@@ -9,7 +9,16 @@ const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
 const day=(date=new Date())=>new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10)
 const me=()=>remote?.sharedList.partner??0
 const who=(n)=>meta.people[n]?.nickname||tr(meta.people[n]?.name||'Together')
-const displayDate=d=>d?new Intl.DateTimeFormat(persian?'fa-IR':'en-GB',{calendar:'persian',year:'numeric',month:'long',day:'numeric'}).format(new Date(d+'T12:00:00')):''
+const shamsiDate=new Intl.DateTimeFormat('en-GB',{calendar:'persian',year:'numeric',month:'long',day:'numeric'})
+function displayDate(d){
+ if(!d)return ''
+ const {day,month,year}=Object.fromEntries(shamsiDate.formatToParts(new Date(d+'T12:00:00')).map(p=>[p.type,p.value]))
+ return [day,month,year].join(' ')
+}
+function titleAttributes(value){
+ const first=value.match(/\p{Letter}/u)?.[0]||''
+ return /\p{Script=Arabic}/u.test(first)?'lang="fa" dir="rtl"':'dir="auto"'
+}
 const interests=t=>[t.like0,t.like1]
 const match=t=>t.like0&&t.like1
 const concealed=t=>t.reveal>day()&&t.author!==me()
@@ -141,7 +150,7 @@ function adventureRow(t){
  const label=[t.category==='Other'?'':tr(t.category),tr(t.stage),costLevels.includes(t.budget)?t.budget:'',displayDate(t.date),t.priority==='High'?'↑ '+tr('High'):''].filter(Boolean).join(' · ')
  const lovers=interests(t).map((v,i)=>v?who(i):'').filter(Boolean)
  li.innerHTML='<button class="toggle">'+(t.done?icon('check'):'')+'</button>'+
- '<button class="entry">'+(t.cover?'<img alt="" src="'+t.cover+'">':'')+'<span><span class="task" dir="auto">'+esc(t.title)+'</span><small>'+esc(label)+'</small><small>'+
+ '<button class="entry">'+(t.cover?'<img alt="" src="'+t.cover+'">':'')+'<span><span class="task" '+titleAttributes(t.title)+'>'+esc(t.title)+'</span><small>'+esc(label)+'</small><small class="adventureAuthor">'+
  (t.author===null?'':profile(t.author)) + esc(who(t.author))+
  (lovers.length?'<b> ♥ '+esc(match(t)?tr('Perfect match'):lovers.join(''))+'</b>':'')+'</small></span></button>'+
  '<div class="actions"><button class="square heart" aria-pressed="'+liked+'">'+icon('heart')+'</button><button class="square '+(t.star?'starred':'')+'">'+icon('star')+'</button><button class="square">'+icon('edit')+'</button><button class="square danger">'+icon('trash')+'</button></div>'

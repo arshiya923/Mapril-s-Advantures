@@ -1,8 +1,17 @@
+/* Only Persian/Arabic script uses Estedad. Preserve Latin and emoji fonts. */
+@font-face{
+ font-family:Estedad;
+ src:url('./Estedad.woff2') format('woff2');
+ font-style:normal;
+ font-weight:100 900;
+ font-display:swap;
+ unicode-range:U+0600-06FF,U+0750-077F,U+0870-089F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;
+}
 
 *{box-sizing:border-box}
 :root{--ink:#452f31;--green:#ac414a;--muted:#75615b;--line:#e9dcd0;--paper:#fff9f2}
-body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 "Segoe UI",Helvetica,sans-serif}
-button,input,select{font:inherit;color:inherit}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 Estedad,"Segoe UI",Helvetica,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
 button,select{cursor:pointer}
 button{background:none;border:0;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px}
 button:hover{background:#faeae1}
@@ -10,7 +19,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 svg.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header,nav,.brand,.storage,.tools,.row,.actions,footer{display:flex;align-items:center}
 header{max-width:1190px;margin:auto;justify-content:space-between;padding:26px 36px}
-.brand{font:bold 26px Georgia,serif;letter-spacing:-1px;gap:10px}
+.brand{font:bold 26px Estedad,Georgia,serif;letter-spacing:-1px;gap:10px}
 .storage,.tools{gap:9px;color:var(--muted);font-size:14px}
 .storage{margin-right:13px}
 .storage .icon{width:17px}
@@ -23,7 +32,7 @@ main{max-width:816px;padding:0 24px;margin:clamp(36px,8vh,96px) auto 60px}
 #land{position:absolute;right:0;bottom:-2px;width:55%;z-index:-1}
 #date{font-size:12px;font-weight:650;letter-spacing:1.55px;text-transform:uppercase;display:flex;align-items:center;gap:9px;color:#a14c46}
 #date:before{content:"";width:8px;height:8px;background:#c75852;border-radius:50%}
-h1,h2{font-family:Georgia,serif;font-weight:400;margin:0;line-height:1.13}
+h1,h2{font-family:Estedad,Georgia,serif;font-weight:400;margin:0;line-height:1.13}
 h1{font-size:64px;letter-spacing:-3px;margin-top:10px}
 form{display:flex;background:white;border:1px solid #d7ddd1;padding:10px;border-radius:15px;align-items:center;gap:10px;box-shadow:0 5px 15px #29492908,0 2px 3px #29492906}
 form:focus-within{border-color:#54836a}
@@ -38,7 +47,7 @@ nav button{position:relative;padding:15px 0;color:var(--muted);border-radius:0;f
 nav button:hover{background:none;color:var(--green)}
 nav button[aria-pressed=true]{color:var(--green);font-weight:650}
 nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;height:3px;background:var(--green);width:100%;border-radius:4px}
-.count{font:600 12px/21px "Segoe UI",sans-serif;min-width:21px;padding:0 5px;background:#f3eae1;border-radius:7px}
+.count{font:600 12px/21px Estedad,"Segoe UI",sans-serif;min-width:21px;padding:0 5px;background:#f3eae1;border-radius:7px}
 [aria-pressed=true] .count{background:#f8ded9}
 .sort{position:relative;margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 select{position:absolute;inset:0;opacity:0;width:100%}
@@ -130,7 +139,12 @@ select:not(.sort select){position:static;opacity:1;width:auto;padding:10px;min-w
 #refine button,#advanced button,.bar button{padding:10px 14px}
 #refine button:hover,.bar button:hover,#refine .selected{background:var(--tint)}
 .entry{display:flex;flex:1;min-width:0;justify-content:start;text-align:start;gap:13px;padding:4px}
-.entry>span{min-width:0}
+.entry>span{min-width:0;flex:1;align-self:stretch}
+.entry .task{display:block;text-align:start;unicode-bidi:isolate}
+.entry .task[lang=fa]{line-height:1.65;letter-spacing:normal}
+.moveRow span[dir],input[dir=auto]{text-align:start}
+.entry .adventureAuthor{margin-top:6px}
+.entry .adventureAuthor::before{content:'';display:block;width:36px;height:1px;background:var(--line);margin-bottom:6px}
 .entry img{width:68px;height:68px;object-fit:cover;border-radius:12px}
 .task{font-size:18px;font-weight:600}
 .entry small,small{display:block;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;font-size:13px}
@@ -145,7 +159,7 @@ select:not(.sort select){position:static;opacity:1;width:auto;padding:10px;min-w
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:14px 0}
 .wide{grid-column:1/-1}
 #editor label,.bar label{display:block;min-width:0;font-size:14px;font-weight:600}
-#editor input,#editor textarea,#editor select,.bar input{display:block;padding:10px;margin-top:5px;width:100%;background:var(--paper);border-radius:8px;color:inherit;font:400 16px/1.4 "Segoe UI",sans-serif;border:1px solid var(--line)}
+#editor input,#editor textarea,#editor select,.bar input{display:block;padding:10px;margin-top:5px;width:100%;background:var(--paper);border-radius:8px;color:inherit;font:400 16px/1.4 Estedad,"Segoe UI",sans-serif;border:1px solid var(--line)}
 #editor input:focus-visible{outline:2px solid var(--green)}
 #editor textarea{resize:vertical}
 #editor label.tick{display:flex;gap:10px;align-items:center;margin-block:8px}
@@ -163,7 +177,7 @@ summary{cursor:pointer;padding:15px 0;font-weight:600}
  #refine{gap:5px}#refine button{padding:9px}#filters span{display:none}
  #refine .search{flex-basis:100%}#category{flex:1}
  .row{align-items:start;gap:6px}.row>.actions{display:grid;grid-template-columns:1fr 1fr}.toggle{margin-top:6px}
- .entry{flex-direction:column;align-items:start;gap:5px}.entry img{width:100%;height:90px}
+ .entry{flex-direction:column;align-items:start;gap:5px}.entry>span{flex:none;width:100%}.entry img{width:100%;height:90px}
  .task{font-size:16px}#details{width:26px}
  .entry small b{display:block;margin:4px 0 0}
 }
@@ -229,7 +243,7 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 #together:before{content:'';position:absolute;inset:0;z-index:-1;opacity:.11;background:var(--wall,none) center/115px;mask-image:linear-gradient(90deg,black,transparent 36% 64%,black)}
 .couple,.names,.anniversary{display:flex;align-items:center;justify-content:center}
 .couple{gap:clamp(9px,3vw,24px);padding-inline:5px;container-type:inline-size}
-.names{gap:clamp(7px,2.2vw,14px);font:bold clamp(22px,7vw,36px)/1.1 Georgia,serif;letter-spacing:-.035em;min-width:0}
+.names{gap:clamp(7px,2.2vw,14px);font:bold clamp(22px,7vw,36px)/1.1 Estedad,Georgia,serif;letter-spacing:-.035em;min-width:0}
 .names bdi{min-width:0;overflow-wrap:anywhere}
 .names .icon{width:.68em;height:.68em;stroke:var(--green);stroke-width:2;fill:transparent;overflow:visible}
 .duckClips{position:absolute;pointer-events:none}
@@ -272,7 +286,7 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 .solarPicker::backdrop{background:#29172666;backdrop-filter:blur(4px)}
 .solarBanner{position:relative;background:linear-gradient(115deg,color-mix(in srgb,var(--portrait-hue) 50%,var(--surface)),var(--tint));margin:0 -16px;text-align:center;padding:12px 42px 16px}
 .solarBanner span{display:block;color:var(--green);font-size:19px;letter-spacing:3px}
-.solarBanner h3{font:600 23px Georgia,serif;margin:2px 0 0}
+.solarBanner h3{font:600 23px Estedad,Georgia,serif;margin:2px 0 0}
 .solarClose{position:absolute;inset-inline-end:10px;top:10px;width:34px;height:34px;font-size:23px}
 .solarNav,.solarFoot{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
 .solarNav button{min-width:38px;min-height:38px;font-size:25px;color:var(--green)}
@@ -488,15 +502,15 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 #weather span{position:absolute;top:-32px;opacity:.52;animation:seasonDrift 26s linear infinite}
 @keyframes seasonDrift{0%{transform:translate(-15px,0) rotate(0deg)}50%{transform:translate(20px,55vh) rotate(150deg)}100%{transform:translate(-15px,112vh) rotate(330deg)}}
 .couple{position:relative}
-.kissPop{position:absolute;pointer-events:none;top:0;font:26px/1 Georgia;color:#ee4867;text-shadow:0 1px 3px #fff7;z-index:2}
+.kissPop{position:absolute;pointer-events:none;top:0;font:26px/1 Estedad,Georgia;color:#ee4867;text-shadow:0 1px 3px #fff7;z-index:2}
 @media(prefers-reduced-motion:reduce){#weather span{animation:none;top:var(--rest)}}
 @media print{#weather{display:none}}
-.heartbeat{position:relative;display:grid;place-content:center;justify-items:center;flex:none;width:clamp(64px,13cqi,84px);aspect-ratio:1;letter-spacing:normal;font:normal 11px/1.08 system-ui;color:var(--ink);font-variant-numeric:tabular-nums}
+.heartbeat{position:relative;display:grid;place-content:center;justify-items:center;flex:none;width:clamp(64px,13cqi,84px);aspect-ratio:1;letter-spacing:normal;font:normal 11px/1.08 Estedad,system-ui;color:var(--ink);font-variant-numeric:tabular-nums}
 .heartbeat svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--green);stroke-width:6;stroke-linecap:round}
 .heartbeat circle:first-child{opacity:.16}
 .heartbeat .completion{stroke-dashoffset:100;opacity:0;transition:stroke-dashoffset .95s cubic-bezier(.22,1,.36,1),opacity .25s}
-.heartbeat i,.releaseHeart{color:var(--green);font:normal 15px/1 Georgia,serif}
-.heartbeat strong{font:bold clamp(16px,3cqi,21px)/1.05 Georgia,serif;letter-spacing:-.04em}
+.heartbeat i,.releaseHeart{color:var(--green);font:normal 15px/1 Estedad,Georgia,serif}
+.heartbeat strong{font:bold clamp(16px,3cqi,21px)/1.05 Estedad,Georgia,serif;letter-spacing:-.04em}
 .heartbeat small{font-size:10px;margin-top:2px;color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){.heartbeat i{animation:ringBeat 1.8s ease infinite}}
 @keyframes ringBeat{50%{transform:scale(1.18)}}
@@ -506,7 +520,7 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 #releaseNotes{background:var(--surface);text-align:center;padding:clamp(16px,5vw,28px);max-height:88dvh;overflow:auto}
 .releaseHeart{font-size:30px}
 #releaseNotes h2{margin:8px 0}
-#releaseNotes p,#releaseNotes ul{font:14px/1.45 system-ui;margin:12px 0}
+#releaseNotes p,#releaseNotes ul{font:14px/1.45 Estedad,system-ui;margin:12px 0}
 #releaseNotes ul{padding:0;list-style:none;text-align:start}
 #releaseNotes li{display:grid;grid-template-columns:25px 1fr;gap:10px;margin-block:11px}
 #releaseNotes li .icon{box-sizing:border-box;width:25px;height:25px;padding:4px;border-radius:8px;background:var(--tint);color:var(--green);stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -521,7 +535,7 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 .duckPet.blush .cheeks{opacity:.85}
 .sleepy .duckPet:not(.blush) .lids{opacity:1;animation:none}
 .sleepy .duckPet:not(.blush) .shades{display:none}
-.snooze{position:absolute;top:-8%;right:-13%;font:bold 16px Georgia}
+.snooze{position:absolute;top:-8%;right:-13%;font:bold 16px Estedad,Georgia}
 .here{position:absolute;right:0;bottom:1%;width:12px;height:12px;border:2px solid var(--surface);border-radius:50%;background:#32bf80}
 @media(prefers-reduced-motion:no-preference){
  .duckPet .lids{animation:duckBlink 5.7s infinite}
@@ -540,3 +554,5 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
  .duckPet:first-child :is(.print,.duckFace){animation:sway 6s ease-in-out infinite alternate}
  .duckPet:nth-child(3) :is(.print,.duckFace){animation:sway 6s ease-in-out -4s infinite alternate}
 }
+
+.names bdi:dir(rtl){letter-spacing:normal;line-height:1.45}

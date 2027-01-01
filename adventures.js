@@ -48,7 +48,7 @@ function restoreSort(){
 const manualOrder=(a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||b.created-a.created||a.id.localeCompare(b.id)
 function arrangeAdventures(){
  const items=[...tasks].sort(manualOrder)
- const rows=items.map((t,i)=>'<div class="moveRow" data-pos="'+i+'"><span class="grip" aria-hidden="true">⠿</span><span dir="auto">'+esc(concealed(t)?'Surprise':t.title)+'</span><button type="button" aria-label="Move up">↑</button><button type="button" aria-label="Move down">↓</button></div>').join('')
+ const rows=items.map((t,i)=>'<div class="moveRow" data-pos="'+i+'"><span class="grip" aria-hidden="true">⠿</span><span '+titleAttributes(concealed(t)?'Surprise':t.title)+'>'+esc(concealed(t)?'Surprise':t.title)+'</span><button type="button" aria-label="Move up">↑</button><button type="button" aria-label="Move down">↓</button></div>').join('')
  showPanel('Reorder adventures','<p>Drag the handles or use the arrows to arrange your whole list.</p><div id="moveList">'+rows+'</div>',()=>{
   const ranks=new Map(Array.from(list.children,(el,i)=>[items[el.dataset.pos].id,i]))
   if(remote)panel.close()

@@ -51,7 +51,7 @@ html[data-theme] #settings:hover{background:var(--tint)}
 .themeCard .scene{display:block;width:100%;margin-top:6px}
 .themeName{padding:15px 13px 0;align-items:baseline;gap:8px}
 .themeName small{flex:none;white-space:nowrap;font-size:12px;letter-spacing:1px;color:var(--green);font-weight:bold;margin:0}
-.themeName strong{font:normal 21px/1.15 Georgia,serif;letter-spacing:-.6px}
+.themeName strong{font:normal 21px/1.15 Estedad,Georgia,serif;letter-spacing:-.6px}
 .swatches{padding:10px 13px;gap:5px;background:var(--surface)}
 .swatches i{width:16px;height:16px;border-radius:50%}
 .swatches span{margin-inline-start:auto;padding:6px 10px;border-radius:8px;background:var(--green);color:var(--on);font-size:13px;font-weight:600}
