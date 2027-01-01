@@ -17,6 +17,7 @@
 <script defer src="themes.js"></script>
 <script defer src="kisses.js"></script>
 <script defer src="adventures.js"></script>
+<script defer src="companions.js"></script>
 <script defer src="app.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/love/apple-touch-icon.png">
@@ -36,6 +37,12 @@
   </clipPath>
  </defs>
 </svg>
+<div id="launch" role="status" aria-label="Opening Mapril’s Advantures">
+ <div class="launchCard"><div class="launchPair" aria-hidden="true"><span class="print"><picture><source type="image/avif" srcset="icons/love/icon-1024.avif"><source type="image/webp" srcset="icons/love/icon-1024.webp"><img alt="" class="duck0" src="icons/love/icon-1024.png"></picture></span><span>♥</span><span class="print"><picture><source type="image/avif" srcset="icons/love/icon-1024.avif"><source type="image/webp" srcset="icons/love/icon-1024.webp"><img alt="" class="duck1" src="icons/love/icon-1024.png"></picture></span></div>
+ <strong>Mapril’s Advantures</strong>
+ <div class="ghostRows" aria-hidden="true"><span></span><span></span><span></span></div></div>
+</div>
+<div id="swimmer" role="status" hidden><div class="pond"></div><span></span></div>
 <header>
 <div class="brand"><picture><source type="image/avif" srcset="icons/love/icon-192.avif"><source type="image/webp" srcset="icons/love/icon-192.webp"><img src="icons/love/icon-192.png" width="38" height="38" alt=""></picture>Mapril’s Advantures</div>
 <div class="tools">
@@ -113,7 +120,7 @@
 <h2></h2><p></p>
 <div id="ideas"><button>Picnic at sunset</button><button>Take a pottery class</button><button>See the northern lights</button></div>
 </section>
-<footer hidden><span></span><button>Clear done</button></footer>
+<footer hidden><span></span></footer>
 </div>
 </main>
 <dialog id="confirmAction" aria-labelledby="heading" aria-describedby="actionDetail"><div class="deleteMark"><i data-icon="trash"></i></div><h2 id="heading"></h2><p id="actionDetail"></p><input aria-label="Adventure title" maxlength="500" dir="auto"><div class="actions"><button>Cancel</button><button class="primary"></button></div></dialog>
@@ -166,12 +173,8 @@
  <div class="releaseHeart" aria-hidden="true">♥</div>
  <h2 id="releaseTitle">What’s new</h2>
  <ul role="list">
-  <li><i data-icon="photo"></i>Smaller duck images and fewer downloads help the app open faster.</li>
-  <li><i data-icon="check"></i>Updated the mobile layout to keep controls visible while scrolling.</li>
-  <li><i data-icon="edit"></i>Persian text now uses Estedad throughout the app, even offline.</li>
-  <li><i data-icon="sort"></i>Persian adventure titles now align to the right automatically.</li>
-  <li><i data-icon="progress"></i>Shamsi dates now read like 10 Dey 1405.</li>
-  <li><i data-icon="heart"></i>A small divider separates the adventure details from the person who suggested it.</li>
+  <li><i data-icon="photo"></i>Swipe an adventure’s photo to browse its album. Tap to open the current photo full screen.</li>
+  <li><i data-icon="check"></i>Completed adventures stay on your list until you delete them individually.</li>
  </ul>
  <button type="button" class="primary" autofocus>Got it</button>
 </dialog>

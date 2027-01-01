@@ -54,7 +54,7 @@ const css = await bundle(styles,'css','\n')
 const page = html.replace('<html lang="en">','<html lang="en" data-shared>')
   .replace(scripts,'').replace(styles,'').replace('<link rel="manifest"', 
     '<link rel="stylesheet" href="'+css+'">\n<script defer src="'+js+'"></script>\n<link rel="manifest"')
-const media = ['Estedad.woff2','Estedad-OFL.txt','manifest.webmanifest','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','icons/love/icon-192.avif','icons/love/icon-1024.avif','icons/love/icon-192.webp','icons/love/icon-1024.webp']
+const media = ['photo-worker.js','Estedad.woff2','Estedad-OFL.txt','manifest.webmanifest','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','icons/love/icon-192.avif','icons/love/icon-1024.avif','icons/love/icon-192.webp','icons/love/icon-1024.webp']
 const assets = ['index.html',js,css,'sw.js','vault.json',...media]
 await writeFile('dist/index.html',page)
 for(const asset of media)await copyFile(asset,'dist/'+asset)

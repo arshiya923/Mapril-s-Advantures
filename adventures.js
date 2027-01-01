@@ -237,6 +237,7 @@ function drawWeather(mode=preferenceValue('weather','Auto')){
  const month=Number(solarDate(day()).slice(5,7))
  const season=mode==='Auto'?['Spring','Summer','Autumn','Winter'][Math.floor((month-1)/3)]:mode
  $('#together').dataset.outfit=season
+ if($('#wardrobe div'))$('#wardrobe div').dataset.outfit=season
  const previous=$('#weather')
  if(previous?.dataset.season===season)return
  previous?.remove()
@@ -297,12 +298,15 @@ function duckPortrait(n){
  const tilted=n?'translate(76 51)':'translate(89 43) rotate(-15)'
  const eyes=[-17,17].map(x=>'<g transform="translate('+x+' 0)"><circle r="15" fill="#ffcb1d"/><path d="M-11 -1Q0 9 11 -1" fill="none" stroke="#64391d" stroke-width="5" stroke-linecap="round"/></g>').join('')
  const flowers=[-32,-11,11,32].map((x,i)=>'<g transform="translate('+x+' '+(Math.abs(x)>25?-29:-34)+')"><path d="M0 -4C-8 -19 -17 0 -6 1C-17 11 0 16 1 6C9 18 19 1 7 0C17 -12 1 -15 0 -4" fill="'+(i%2?'#fff2ed':'#ff8bb2')+'"/><circle r="4" fill="#e48a18"/></g>').join('')
- return '<button type="button" class="duckPet" aria-label="'+esc('Cuddle with '+who(n)+'’s duck')+'">'+profile(n,'print print'+n)+
+ return '<button type="button" class="duckPet" data-duck="'+n+'" data-wear="'+outfitFor(n)+'" aria-label="'+esc('Cuddle with '+who(n)+'’s duck')+'">'+profile(n,'print print'+n)+
  '<svg aria-hidden="true" viewBox="0 0 150 171" class="duckFace"><g transform="'+tilted+'">'+
  '<g class="lids">'+eyes+'</g><g class="cheeks" fill="#ff6582"><ellipse cx="-38" cy="13" rx="12" ry="9"/><ellipse cx="38" cy="13" rx="12" ry="9"/></g>'+
+ '<g class="tiara"><path d="M-36 -39L-16 -28L0 -51L16 -28L36 -39L29 -16H-29Z" fill="#ffcf42" stroke="#bf7424" stroke-width="3"/><path d="M0 -39L7 -30L0 -21L-7 -30Z" fill="#e84983"/></g>'+
+ '<path class="heartClip" transform="translate(-33 -30) rotate(-20)" d="M0 15C-37 -9 -8 -24 0 -9C8 -24 37 -9 0 15" fill="#ee497d" stroke="#ffdee6" stroke-width="3"/>'+
  '<g class="blossoms">'+flowers+'</g>'+
  '<g class="shades" fill="#3b3652" stroke="#30263b" stroke-width="4"><path d="M-37 -11H-3Q-2 20 -20 16Q-36 16 -37 -11M3 -11H37Q36 16 20 16Q2 20 3 -11M-5 -6H6"/><path d="M-26 4l9-9M13 4l9-9" stroke="#aca4cd"/></g>'+
  '<g class="beanie"><path fill="currentColor" d="M-46 -18Q-43 -58 0 -57Q42 -58 46 -18Z"/><path d="M-24 -25Q-22 -49 -10 -53M0 -24V-55M24 -25Q22 -49 10 -53" fill="none" stroke="#fff" stroke-width="5" opacity=".4"/><rect x="-48" y="-30" width="96" height="17" rx="8" fill="#fff5e8"/><circle cy="-59" r="13" fill="#fff5e8"/></g></g>'+
+ '<g class="bowTie" transform="translate(75 102)"><path d="M0 0L-26 -13Q-32 0 -26 13L0 0L26 -13Q32 0 26 13Z" fill="#b32054" stroke="#86113b" stroke-width="3"/><circle r="8" fill="#fc7b9f"/></g>'+
  '<g class="scarf" transform="'+(n?'translate(75 91)':'translate(78 88) rotate(-11)')+'" stroke="currentColor" stroke-linecap="round" fill="none"><path d="M24 1L38 40M16 3L12 31" stroke-width="14"/><path d="M-44 -2Q0 20 44 -2" stroke-width="18"/></g></svg><span class="snooze" aria-hidden="true">zᶻ</span><span class="here" aria-hidden="true"></span></button>'
 }
 function duckClock(){
@@ -317,6 +321,7 @@ function prepareDucks(el){
   const blush=()=>{
    clearTimeout(pet.blushTimer)
    pet.classList.add('blush')
+   reactDuck(pet,n)
    pet.blushTimer=setTimeout(()=>pet.classList.remove('blush'),1900)
   }
   pet.onclick=e=>{

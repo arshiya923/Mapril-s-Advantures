@@ -81,6 +81,9 @@ $('#previousPage').onclick=()=>turnPage(-1)
 $('#nextPage').onclick=()=>turnPage(1)
 function render(){
  themes.refresh()
+ if(remote||(!deployed&&db)){
+  try{localStorage.setItem(launchKey,document.documentElement.dataset.theme)}catch{}
+ }
  kisses.render()
  $('#ideas').hidden=tasks.length>0
  const active=tasks.filter(t=>!t.done).length
@@ -119,7 +122,6 @@ function render(){
  $('#empty p').textContent=empty[1]
  $('footer').hidden=!tasks.length
  $('footer span').textContent=(tasks.length-active)+' of '+tasks.length+' adventures together'
- $('footer button').hidden=active===tasks.length||hasFilters()
  translatePage()
  if(lostPage&&visible.length)$('#listPage nav').scrollIntoView({block:'nearest'})
 }
@@ -320,6 +322,7 @@ function save(update,after){
    if(remote)return
    tasks=next.rows
    meta=next.meta
+   finishLaunch()
    after?.()
    render()
   }
@@ -328,6 +331,7 @@ function save(update,after){
  }catch{notify('Storage unavailable. Reload to reconnect.')}
 }
 function unavailable(){
+ finishLaunch()
  if(remote)return
  mode.textContent='Local storage unavailable'
  notify('Allow browser storage and reload to use Mapril’s Advantures.')
@@ -375,7 +379,6 @@ function promptAction(heading,detail,label,action,value){
  if(!field.hidden)field.select()
  else $('dialog button').focus()
 }
-$('footer button').onclick=()=>promptAction('Clear done?','Remove finished adventures and their unshared photos? GitHub keeps earlier versions.','Clear',()=>deleteAdventures(tasks.filter(t=>t.done)))
 function downloadBook(data){
  if(!db&&!remote)return unavailable()
  const link=document.createElement('a')
@@ -386,6 +389,7 @@ function downloadBook(data){
 }
 initJournal()
 initAdventures()
+initCompanions()
 if(deployed)mode.textContent=tr('Restoring session…')
 window.addEventListener('pageshow',event=>{
  if(event.persisted&&remote)location.reload()

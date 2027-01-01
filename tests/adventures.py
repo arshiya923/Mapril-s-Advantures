@@ -10,6 +10,7 @@ with sync_playwright() as pw:
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.goto((root/'index.html').as_uri())
+  p.wait_for_selector('#launch',state='detached')
   p.wait_for_selector('#empty')
   p.evaluate("""save((rows,m)=>{
    m.people[0].name='Arshiya';m.people[1].name='Mehrnoosh';m.people[0].theme='42'
@@ -73,7 +74,27 @@ with sync_playwright() as pw:
   }""")
   assert p.inner_text('#slideCount')=='2 / 2' and p.inner_text('#resetZoom')=='200%'
   p.tap('#closePhotos')
-  p.tap('#cancel')
+  p.tap('#editor .primary')
+  p.wait_for_selector('.albumDots')
+  assert p.locator('.albumDots span').count()==2
+  assert not p.locator('footer button').count()
+  album=p.locator('.albumPreview')
+  album.scroll_into_view_if_needed()
+  box=album.bounding_box()
+  p.mouse.move(box['x']+box['width']-15,box['y']+30)
+  p.mouse.down()
+  p.mouse.move(box['x']+15,box['y']+30,steps=5)
+  p.mouse.up()
+  assert not p.is_visible('#gallery')
+  assert p.is_visible('.albumDots span:nth-child(2).active')
+  p.tap('.albumDots')
+  assert p.inner_text('#slideCount')=='2 / 2'
+  p.tap('#closePhotos')
+  p.tap('.illustratedEntry .entry')
+  p.tap('#photoGrid button[aria-label^="Remove"]')
+  p.tap('#editor .primary')
+  p.wait_for_selector('.albumDots',state='detached')
+  assert p.locator('.albumPreview').count()==1
   assert not errors,errors
   b.close()
   print(browser,'adventure checks passed',flush=True)

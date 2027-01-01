@@ -48,6 +48,7 @@ function readBook(data){
   if(!m||m.people?.length!==2)throw Error('Invalid profiles')
   for(const [n,user] of details.people.entries()){
    for(const k of Object.keys(user))if(typeof m.people[n][k]==='string')user[k]=m.people[n][k].slice(0,40)
+   if(outfits.has(m.people[n].outfit))user.outfit=m.people[n].outfit
    if(themes.valid(m.people[n].theme))user.theme=m.people[n].theme
   }
   if(typeof m.since==='string'&&isDate(m.since))details.since=m.since
@@ -151,7 +152,7 @@ function adventureRow(t){
  const label=[t.category==='Other'?'':tr(t.category),tr(t.stage),costLevels.includes(t.budget)?t.budget:'',displayDate(t.date),t.priority==='High'?'↑ '+tr('High'):''].filter(Boolean).join(' · ')
  const lovers=interests(t).map((v,i)=>v?who(i):'').filter(Boolean)
  li.innerHTML='<button class="toggle">'+(t.done?icon('check'):'')+'</button>'+
- '<button class="entry">'+(t.cover?'<img alt="" src="'+t.cover+'">':'')+'<span><span class="task" '+titleAttributes(t.title)+'>'+esc(t.title)+'</span><small>'+esc(label)+'</small><small class="adventureAuthor">'+
+ '<button class="entry"><span><span class="task" '+titleAttributes(t.title)+'>'+esc(t.title)+'</span><small>'+esc(label)+'</small><small class="adventureAuthor">'+
  (t.author===null?'':profile(t.author)) + esc(who(t.author))+
  (lovers.length?'<b> ♥ '+esc(match(t)?tr('Perfect match'):lovers.join(''))+'</b>':'')+'</small></span></button>'+
  '<div class="actions"><button class="square heart" aria-pressed="'+liked+'">'+icon('heart')+'</button><button class="square '+(t.star?'starred':'')+'">'+icon('star')+'</button><button class="square">'+icon('edit')+'</button><button class="square danger">'+icon('trash')+'</button></div>'
@@ -163,7 +164,68 @@ function adventureRow(t){
  const patch=fn=>save(rows=>{const item=rows.find(r=>r.id===t.id);if(item)fn(item);return rows})
  b[0].onclick=()=>{if(!t.done)celebrate(b[0]);patch(row=>{row.done=!row.done;row.stage=row.done?'Experienced':'Planning';row.finished=row.done?day():''})}
  b[4].onclick=()=>editAdventure(t)
- b[1].onclick=e=>e.target.tagName==='IMG'?openPhotos([t.cover,...(t.photos||[])],0):editAdventure(t)
+ b[1].onclick=()=>editAdventure(t)
+ const photos=[t.cover,...(t.photos||[])].filter(Boolean)
+ if(photos.length){
+  const group=document.createElement('div')
+  group.className='illustratedEntry'
+  const preview=document.createElement('button')
+  preview.type='button'
+  preview.className='albumPreview'
+  preview.setAttribute('aria-label','View '+photos.length+(photos.length===1?' photo':' photos')+' for '+t.title)
+  const thumbnail=document.createElement('img')
+  thumbnail.alt=''
+  thumbnail.decoding='async'
+  thumbnail.src=photos[0]
+  preview.append(thumbnail)
+  let current=0,swiped=false
+  if(photos.length>1){
+   const dots=document.createElement('span')
+   dots.className='albumDots'
+   dots.setAttribute('aria-hidden','true')
+   const count=Math.min(5,photos.length)
+   dots.innerHTML='<span></span>'.repeat(count)
+   preview.append(dots)
+   thumbnail.draggable=false
+   let origin
+   function showPhoto(next){
+    current=(next+photos.length)%photos.length
+    thumbnail.src=photos[current]
+    const first=Math.min(Math.max(0,current-2),photos.length-count)
+    Array.from(dots.children).forEach((dot,i)=>dot.classList.toggle('active',first+i===current))
+    preview.setAttribute('aria-label','Open photo '+(current+1)+' of '+photos.length+' for '+t.title)
+   }
+   showPhoto(0)
+   preview.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return
+    swiped=false
+    origin={x:e.clientX,y:e.clientY,id:e.pointerId}
+    preview.setPointerCapture(e.pointerId)
+   }
+   preview.onpointercancel=preview.onlostpointercapture=()=>{origin=null}
+   preview.onpointerup=e=>{
+    if(origin?.id!==e.pointerId)return
+    const dx=e.clientX-origin.x,dy=e.clientY-origin.y
+    origin=null
+    if(Math.abs(dx)>Math.max(24,Math.abs(dy))){
+     swiped=true
+     showPhoto(current+(dx<0?1:-1))
+    }
+   }
+   preview.onkeydown=e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+     e.preventDefault()
+     showPhoto(current+(e.key==='ArrowLeft'?-1:1))
+    }
+   }
+  }
+  preview.onclick=e=>{
+   if(swiped&&e.detail){swiped=false;return}
+   openPhotos(photos,current)
+  }
+  b[1].before(group)
+  group.append(preview,b[1])
+ }
  if(t.date&&!t.done){
   const badge=document.createElement('small')
   badge.className='countdown'
@@ -178,7 +240,30 @@ function adventureRow(t){
   'Delete',()=>deleteAdventures([t]))
  return li
 }
+function photoBlob(file){
+ return new Promise(resolve=>{
+  let worker
+  const finish=value=>{clearTimeout(timer);worker?.terminate();resolve(value)}
+  const timer=setTimeout(()=>finish(null),30000)
+  try{
+   worker=new Worker('./photo-worker.js')
+   worker.onmessage=e=>finish(e.data)
+   worker.onerror=e=>{e.preventDefault();finish(null)}
+   worker.postMessage(file)
+  }catch{finish(null)}
+ })
+}
+function encodedPhoto(blob){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader()
+  reader.onerror=()=>reject(reader.error)
+  reader.onload=()=>resolve(reader.result)
+  reader.readAsDataURL(blob)
+ })
+}
 async function compress(file){
+ const result=await photoBlob(file)
+ if(result)return encodedPhoto(result)
  const bitmap=await createImageBitmap(file)
  const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height))
  const canvas=document.createElement('canvas')
@@ -186,7 +271,9 @@ async function compress(file){
  canvas.height=Math.max(1,Math.round(bitmap.height*scale))
  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height)
  bitmap.close()
- return canvas.toDataURL('image/jpeg',.71)
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.78))
+ if(!blob)throw Error('Photo unavailable')
+ return encodedPhoto(blob)
 }
 const costLevels=['$','$$','$$$']
 function editAdventure(item){
@@ -262,12 +349,16 @@ function editAdventure(item){
   processing=submit.disabled=add.disabled=true
   error.textContent=''
   try{
-   for(const file of selected){
-    if(!form.isConnected)break
+   for(const [i,file] of selected.entries()){
+    if(!panel.open||!form.isConnected)break
+    add.textContent='Compressing '+(i+1)+' of '+selected.length+'…'
     try{photos.push(await compress(file));renderPhotos()}
     catch{error.textContent=tr('Could not read this photo')+' · '+file.name}
    }
-  }finally{processing=submit.disabled=add.disabled=false}
+  }finally{
+   processing=submit.disabled=add.disabled=false
+   add.innerHTML=icon('plus')+'Add photos'
+  }
  }
  if(item&&t.date){
   const button=document.createElement('button')

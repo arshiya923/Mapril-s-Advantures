@@ -132,6 +132,7 @@ async function resumeSession(showLogin=true){
   if(error instanceof SessionInvalid)await removeSession(saved.id)
   problem=message(error)
  }finally{
+  finishLaunch()
   restoring=false
   lock(false)
   if(!remote){

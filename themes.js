@@ -410,5 +410,5 @@ picker.onkeydown=e=>{
   step((e.key==='ArrowRight'?1:-1)*(persian?-1:1))
  }
 }
-return {refresh,welcome,preference,dismiss,valid,feedback,get open(){return picker.open}}
+return {launchTheme:(el,id)=>paint(el,find(id)||schemes[0]),refresh,welcome,preference,dismiss,valid,feedback,get open(){return picker.open}}
 })()

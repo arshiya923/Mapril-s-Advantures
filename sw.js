@@ -3,7 +3,7 @@ const prefix='mapril:'+base+':'
 const key=prefix+'BUILD_VERSION'
 const bundles=['APP_SCRIPT','APP_STYLE'].map(file=>new URL(file,base).href)
 const documents=['./','index.html'].map(file=>new URL(file,base).href)
-const media=['Estedad.woff2','icons/love/icon-192.avif','icons/love/icon-1024.avif','manifest.webmanifest'].map(file=>new URL(file,base).href)
+const media=['photo-worker.js','Estedad.woff2','icons/love/icon-192.avif','icons/love/icon-1024.avif','manifest.webmanifest'].map(file=>new URL(file,base).href)
 const fallbacks=['icons/love/icon-192.webp','icons/love/icon-1024.webp','icons/love/icon-1024.png'].map(file=>new URL(file,base).href)
 const smallIcon=new URL('icons/love/icon-192.png',base).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{

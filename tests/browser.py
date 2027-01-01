@@ -101,7 +101,7 @@ def add(p,title):
     p.get_by_text(title,exact=True).wait_for()
 
 with tempfile.TemporaryDirectory() as temp:
-    for asset in ('index.html','styles.css','Estedad.woff2','Estedad-OFL.txt','extras.js','offline.js','sessions.js','themes.js','kisses.js','adventures.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','icons/love/icon-192.avif','icons/love/icon-1024.avif','icons/love/icon-192.webp','icons/love/icon-1024.webp','phone.js','app.js','github.js'):
+    for asset in ('companions.js','photo-worker.js','index.html','styles.css','Estedad.woff2','Estedad-OFL.txt','extras.js','offline.js','sessions.js','themes.js','kisses.js','adventures.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','icons/love/icon-192.avif','icons/love/icon-1024.avif','icons/love/icon-192.webp','icons/love/icon-1024.webp','phone.js','app.js','github.js'):
         (Path(temp)/asset).parent.mkdir(exist_ok=True,parents=True)
         shutil.copy(root/asset,Path(temp)/asset)
     env = dict(os.environ,TOGETHER_SINCE='2020-03-21',USER_1_PHONE=phone,USER_1_PASSWORD=password,USER_2_PHONE=other,USER_2_PASSWORD=second,MAPRIL_TOKEN=token,DATA_REPO=repo)
@@ -194,11 +194,12 @@ with tempfile.TemporaryDirectory() as temp:
         p.set_input_files('#photoFiles',[dict(name='test.png',mimeType='image/png',buffer=p.screenshot()),dict(name='other.png',mimeType='image/png',buffer=p.locator('#editor').screenshot())])
         p.wait_for_selector('#photoGrid div:nth-child(2) img')
         p.click('#editor .primary')
-        p.wait_for_selector('.entry > img')
+        p.wait_for_selector('.albumPreview img')
         synced(p)
         assert len(photos)==2
         assert commits[-1]=='Update our bucket list'
-        p.click('.entry > img')
+        assert p.locator('.albumDots span').count()==2
+        p.click('.albumDots')
         p.click('#nextPhoto')
         assert p.inner_text('#slideCount')=='2 / 2'
         p.click('#closePhotos')
@@ -223,7 +224,7 @@ with tempfile.TemporaryDirectory() as temp:
         q.wait_for_selector('html[data-theme="27"]')
         assert not q.is_visible('#themeDialog')
         assert q.evaluate('remote.sharedList.partner')==1
-        q.wait_for_selector('.entry > img')
+        q.wait_for_selector('.albumPreview img')
         assert 'Partner 1' in q.inner_text('.entry')
         assert q.locator('.heart').get_attribute('aria-pressed')=='false'
         q.click('.heart')
