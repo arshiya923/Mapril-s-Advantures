@@ -7,8 +7,18 @@ const kisses=(()=>{
  const current=s=>s&&s===remote&&(!s.remembered||s.remembered.expires>Date.now())
  const online=s=>current(s)&&s.sharedList.kisses&&navigator.onLine
  const storage=n=>prefix+n
- const read=n=>{try{return JSON.parse(localStorage.getItem(storage(n)))||{}}catch{return {}}}
  const write=(n,value)=>localStorage.setItem(storage(n),JSON.stringify(value))
+ function read(n){
+  let state
+  try{state=JSON.parse(localStorage.getItem(storage(n)))}catch{return {}}
+  if(!state||typeof state!=='object')return {}
+  if('quiet' in state||'zone' in state){
+   delete state.quiet
+   delete state.zone
+   try{write(n,state)}catch{}
+  }
+  return state
+ }
  const dayKey=()=>new Date().toLocaleDateString('en-CA')
  const enabled=n=>supported()&&Notification.permission==='granted'&&!!read(n).enabled
  const devices=n=>'devices-'+n
@@ -16,7 +26,7 @@ const kisses=(()=>{
  const live=d=>d.expires>Date.now()&&d.subscription?.endpoint
  const feedback=(text)=>{
   if(prompt.open)get('kissError').textContent=text
-  else if(get('kissStatus'))get('kissStatus').textContent=text
+  else if(get('panel').open&&get('kissStatus'))get('kissStatus').textContent=text
   else notify(text)
  }
  function burst(){
@@ -105,6 +115,7 @@ const kisses=(()=>{
   await s.sharedList.kisses(devices(n),old=>{
    if(!current(s))throw Error('Sign in again to continue.')
    const others=(old?.devices||[]).filter(d=>live(d)&&d.id!==id&&d.subscription.endpoint!==sub.endpoint)
+    .map(({id,subscription,expires})=>({id,subscription,expires}))
    if(others.length>=8)throw Error('Turn off notifications on an older device first.')
    return {devices:[...others,record]}
   })
@@ -128,11 +139,10 @@ const kisses=(()=>{
   if(!s.remembered)throw Error('Sign in on a device that can remember your session.')
   if(!online(s))throw Error('Connect to the internet first.')
   // Ask directly from the tap so Safari keeps the user activation.
-  const permission=await Notification.requestPermission()
+  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission()
+  if(permission==='default')throw Error('You can enable kiss notifications later in Preferences.')
   if(permission!=='granted')throw Error('Allow notifications for Mapril in your device settings.')
   if(!current(s))return
-  // Release the invitation before waiting on the push service or GitHub.
-  if(prompt.open)prompt.close()
   const key=await configure(s)
   const reg=await registration()
   const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
@@ -197,7 +207,11 @@ const kisses=(()=>{
   paint()
   get('kissToggle').onclick=e=>toggle(e.currentTarget)
  }
- get('allowKisses').onclick=e=>toggle(e.currentTarget)
+ get('allowKisses').onclick=e=>{
+  // Dismiss our invitation synchronously. Keep the native request in this tap.
+  prompt.close()
+  void toggle(e.currentTarget)
+ }
  get('laterKisses').onclick=()=>prompt.close()
  send.onclick=()=>{
   const s=remote

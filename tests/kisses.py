@@ -60,8 +60,11 @@ with sync_playwright() as pw:
  a.get_by_text('needs to enable',exact=False).wait_for()
  assert not writes
  c=device(1,390)
- # Pause the real registration write. The invitation must close independently.
+ # Hold both the native prompt and the registration write open independently.
  c.evaluate("""()=>{
+  Notification.requestPermission=()=>new Promise(resolve=>{
+   window.grantPermission=()=>resolve(Notification.permission='granted')
+  })
   const original=remote.sharedList.kisses
   const pending=new Promise(resolve=>window.resumeRegistration=resolve)
   remote.sharedList.kisses=async(name,change)=>{
@@ -69,16 +72,26 @@ with sync_playwright() as pw:
    return original(name,change)
   }
  }""")
- c.click('#allowKisses')
- c.wait_for_selector('#kissPrompt',state='hidden',timeout=1000)
+ assert c.evaluate("""()=>{
+  document.querySelector('#allowKisses').click()
+  return !document.querySelector('#kissPrompt').open && typeof grantPermission==='function'
+ }""")
+ c.evaluate('grantPermission()')
  assert 'devices-1' not in records
  c.click('#settings')
  assert c.is_disabled('#kissToggle') and not c.locator('#quietRow').count()
+ assert not c.inner_text('#kissStatus')
+ c.click('#cancel')
  c.evaluate('resumeRegistration()')
- c.get_by_text('Kiss notifications are on',exact=False).wait_for()
+ c.locator('#toast').filter(has_text='Kiss notifications are on').wait_for()
  assert len(records['devices-1']['devices'])==1
  assert not {'quiet','zone'}.intersection(records['devices-1']['devices'][0])
- c.click('#cancel')
+ denied=device(1,375)
+ denied.evaluate("Notification.requestPermission=async()=>Notification.permission='denied'")
+ denied.click('#allowKisses')
+ denied.locator('#toast').filter(has_text='device settings').wait_for()
+ assert not denied.is_visible('#kissPrompt') and writes.count('devices-1')==1
+ denied.close()
  # A failed write must allow an immediate retry without incrementing the count.
  a.evaluate("""()=>{
   const original=remote.sharedList.kisses
