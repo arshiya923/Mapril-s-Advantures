@@ -202,7 +202,7 @@ function editAdventure(item){
    if(i>=0)rows[i]=draft
    else if(!item)rows.push(draft)
    return rows
-  },()=>{if(!item){input.value='';filter=0;resetFilters()}})
+  },()=>{if(!item){input.value='';showAddedAdventure(draft.id,draft.done)}})
  })
  const form=$('#editor'),grid=$('#photoGrid'),files=$('#photoFiles'),add=$('#addPhotos')
  const costButtons=form.querySelectorAll('.costField button')

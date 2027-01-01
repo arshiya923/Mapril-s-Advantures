@@ -288,6 +288,34 @@ with tempfile.TemporaryDirectory() as temp:
         q.context.set_offline(False)
         synced(q)
         assert not photos
+        # Check the actual shared-list controls across a page boundary.
+        q.click('#choice-filter-sort')
+        q.click('#choice-filter-sort-1')
+        for i in range(4):add(q,'Page test '+str(i))
+        assert q.is_hidden('#pager') and q.locator('.row').count()==5
+        add(q,'Page test 4')
+        assert q.inner_text('#pager span')=='Page 2 of 2'
+        synced(q)
+        assert q.locator('.task').all_text_contents()==['Page test 4']
+        q.fill('#title','Page test 5')
+        q.click('#details')
+        q.click('#editor .primary')
+        q.get_by_text('Page test 5',exact=True).wait_for()
+        q.fill('#query','Page test')
+        assert q.inner_text('#pager span')=='Page 1 of 2'
+        q.click('#nextPage')
+        q.click('.row .danger')
+        q.click('#confirmAction .primary')
+        q.wait_for_selector('#pager',state='hidden')
+        assert q.locator('.row').count()==5
+        q.fill('#query','')
+        assert q.inner_text('#pager span')=='Page 1 of 2'
+        q.locator('.row .danger').first.click()
+        q.click('#confirmAction .primary')
+        q.wait_for_selector('#pager',state='hidden')
+        synced(q)
+        assert q.locator('.row').count()==5 and q.is_hidden('#pager')
+        assert len(json.loads(base64.b64decode(file['content']))['tasks'])==5
         q.click('#settings')
         q.click('#disconnect')
         q.wait_for_selector('#passphrase')

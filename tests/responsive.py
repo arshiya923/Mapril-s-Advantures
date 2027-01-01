@@ -45,6 +45,8 @@ with sync_playwright() as pw:
    duck=p.locator(f'#together .print{i} img.duck{i}')
    duck.wait_for(state='visible')
    assert duck.evaluate('async img=>{await img.decode();return img.naturalWidth===1024 && img.naturalHeight===1024}')
+  p.evaluate("document.documentElement.classList.add('signed-in');mode.textContent=''")
+  assert p.is_visible('header #refreshList') and not p.is_visible('.syncLine')
   resize_check('empty','body,header,main,#together,.couple,.names,#add,nav,#empty')
   p.evaluate("""()=>{tasks=Array.from({length:25},(_,i)=>newAdventure('A very long adventure '+'a'.repeat(52)));render();document.querySelector('#filters').click()}""")
   resize_check('list','body,header,main,#refine,#advanced,nav,.row:first-child,.row:first-child .entry,#pager,footer')

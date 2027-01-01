@@ -62,6 +62,12 @@ $('#ideas').onclick=e=>{
 }
 const pageSize=5
 let listPageIndex=0
+let addedAdventureId=null
+function showAddedAdventure(id,done=false){
+ resetFilters()
+ if(filter&&done!==(filter===2))filter=0
+ addedAdventureId=id
+}
 function firstPage(){listPageIndex=0;render()}
 function turnPage(delta){
  listPageIndex+=delta
@@ -85,12 +91,16 @@ function render(){
   if(order===2&&a.star!==b.star)return b.star-a.star
   return order===1?a.created-b.created:b.created-a.created
  })
- const list=$('ul')
- list.replaceChildren()
+ // Resolve the destination only after the saved rows are filtered and sorted.
+ const list=$('#adventures')
  const pages=Math.max(1,Math.ceil(visible.length/pageSize))
+ const addedIndex=addedAdventureId===null?-1:visible.findIndex(t=>t.id===addedAdventureId)
+ addedAdventureId=null
+ const lostPage=listPageIndex>=pages
+ if(addedIndex>=0)listPageIndex=Math.floor(addedIndex/pageSize)
  listPageIndex=Math.max(0,Math.min(listPageIndex,pages-1))
  const start=listPageIndex*pageSize
- for(const t of visible.slice(start,start+pageSize))list.append(adventureRow(t))
+ list.replaceChildren(...visible.slice(start,start+pageSize).map(t=>adventureRow(t)))
  $('#pager').hidden=pages===1
  $('#pager span').textContent='Page '+(listPageIndex+1)+' of '+pages
  $('#previousPage').disabled=listPageIndex===0
@@ -105,6 +115,7 @@ function render(){
  $('footer span').textContent=(tasks.length-active)+' of '+tasks.length+' adventures together'
  $('footer button').hidden=active===tasks.length||hasFilters()
  translatePage()
+ if(lostPage&&visible.length)$('#listPage nav').scrollIntoView({block:'nearest'})
 }
 function merge(items,after){
  save(rows=>{
@@ -331,9 +342,8 @@ $('#add').onsubmit=e=>{
  if(!title)return input.focus()
  const id=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
  merge([newAdventure(title,id)],()=>{
-  resetFilters()
+  showAddedAdventure(id)
   if(input.value.trim()===title)input.value=''
-  if(filter===2)filter=0
   input.focus()
  })
 }

@@ -22,9 +22,21 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="themes.css">
 
+<!-- Clip the existing 1024px icon only inside the anniversary banner. -->
+<svg width="0" height="0" aria-hidden="true" class="duckClips">
+ <defs>
+  <clipPath id="leaningDuck" clipPathUnits="objectBoundingBox">
+   <path transform="scale(.0009765625)" d="M588 442 Q556 389 586 327 Q605 274 672 256 Q685 253 700 245 Q754 222 800 260 Q824 274 848 305 Q862 319 870 335 C891 340 906 376 886 402 L889 427 Q941 470 946 565 Q948 637 905 673 C936 755 888 778 823 780 Q773 783 751 758 Q729 790 642 781 Q578 773 601 718 Q586 697 590 656 L579 608 Q560 690 529 707 Q495 721 497 679 Q514 579 547 510 Q571 457 588 442Z"/>
+  </clipPath>
+  <clipPath id="uprightDuck" clipPathUnits="objectBoundingBox">
+   <path transform="scale(.0009765625)" d="M118 502 Q80 420 131 355 Q175 287 282 275 C342 267 429 299 453 361 Q485 449 454 504 Q495 514 511 607 L496 675 Q475 689 457 657 Q449 696 420 721 Q447 770 389 786 Q314 803 276 777 Q243 801 170 788 Q116 772 147 725 Q124 709 112 682 Q78 705 61 650 Q45 599 82 533 Q98 507 118 502Z"/>
+  </clipPath>
+ </defs>
+</svg>
 <header>
 <div class="brand"><img src="icons/love/icon-192.png" width="38" height="38" alt="">Mapril’s Advantures</div>
 <div class="tools">
+<button type="button" id="refreshList" aria-label="Refresh list" title="Refresh list"><i data-icon="refresh"></i></button>
 <button id="settings" class="square" aria-label="Preferences" title="Preferences"><i data-icon="gear"></i></button>
 </div>
 </header>
@@ -54,7 +66,7 @@
 </div>
 <div id="together" hidden></div>
 <form id="add"><i data-icon="circle"></i><input id="title" aria-label="New adventure" placeholder="Our next adventure…" maxlength="500" required autocomplete="off" dir="auto"><button type="button" id="details" title="Add with details" aria-label="Add with details"><i data-icon="edit"></i></button><button class="primary"><i data-icon="plus"></i>Add</button></form>
-<div class="syncLine"><span id="mode" role="status">Saved on this device only</span><button type="button" id="refreshList" aria-label="Refresh list" title="Refresh list"><i data-icon="refresh"></i></button></div>
+<div class="syncLine"><span id="mode" role="status">Saved on this device only</span></div>
 <div id="refine" hidden>
 <label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="Search adventures" aria-label="Search adventures"></label>
 <select id="category" aria-label="Category"></select>
