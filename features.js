@@ -11,8 +11,9 @@ const stat=(value,title)=>'<div><strong>'+esc(value)+'</strong><small>'+esc(tr(t
 const bar=body=>'<div class="bar">'+body+'</div>'
 function initFeatures(){
  $('#pages').onclick=e=>{
-  if(!e.target.dataset.page)return
-  page=e.target.dataset.page
+  const button=e.target.closest('button[data-page]')
+  if(!button)return
+  page=button.dataset.page
   picked=''
   render()
  }
@@ -32,7 +33,7 @@ function initFeatures(){
  if(deployed&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify(tr('Offline mode unavailable')))
 }
 function renderPage(){
- $('#pages').innerHTML=pages.map(p=>'<button data-page="'+p+'" aria-pressed="'+(page===p)+'">'+tr(p)+'</button>').join('')
+ $('#pages').innerHTML=pages.map(p=>'<button data-page="'+p+'" aria-pressed="'+(page===p)+'">'+icon(p)+'<span>'+esc(tr(p))+'</span></button>').join('')
  $('#other').hidden=page==='List'
  $('#listPage').hidden=page!=='List'
  $('#other').replaceChildren()
@@ -62,11 +63,12 @@ function summary(done){
  stat(done.reduce((n,t)=>n+Number(t.distance||0),0).toLocaleString()+' km','Distance')+stat(suggest[0]+' / '+suggest[1],who(0)+' / '+who(1))+'</div>'
 }
 function relationship(){
- if(!meta.since)return bar(textButton('setDate','Set our anniversary'))
+ const since=remote?.sharedList.since||meta.since
+ if(!since)return ''
  const today=day()
- let next=today.slice(0,4)+meta.since.slice(4)
- if(next<today)next=String(Number(today.slice(0,4))+1)+meta.since.slice(4)
- return '<div class="line">'+subtitle(Math.round((Date.parse(today)-Date.parse(meta.since))/86400000)+' '+tr('days together')+' · '+Math.round((Date.parse(next)-Date.parse(today))/86400000)+' '+tr('days until our anniversary'))+textButton('setDate','Edit')+'</div>'
+ let next=today.slice(0,4)+since.slice(4)
+ if(next<today)next=String(Number(today.slice(0,4))+1)+since.slice(4)
+ return '<div class="line">'+subtitle(Math.round((Date.parse(today)-Date.parse(since))/86400000)+' '+tr('days together')+' · '+Math.round((Date.parse(next)-Date.parse(today))/86400000)+' '+tr('days until our anniversary'))+'</div>'
 }
 function card(t,detail=''){
  return '<button class="card" data-id="'+esc(t.id)+'">'+(t.cover?'<img alt="" src="'+t.cover+'">':'')+'<span><strong>'+esc(t.title)+'</strong><small>'+esc([tr(t.category),t.location||t.city,detail].filter(Boolean).join(' · '))+'</small></span></button>'
@@ -91,7 +93,6 @@ function home(all,done,planned){
  (savings.length?heading('Savings')+savings.map(savingsCard).join(''):'')+
  heading('Our numbers')+summary(done)+subtitle(done.filter(t=>shownDay(t.finished).startsWith(month)).length+' '+tr('this month')+' · '+tr('Busiest year')+' '+most(done,t=>shownDay(t.finished).slice(0,4)))+
  (stars.length?heading('Favorites')+stars.map(t=>card(t)).join(''):'')
- $('#setDate').onclick=editProfiles
  bindCalendar()
  $('#future').onclick=()=>{editAdventure();$('#editor [name=category]').value='Future us'}
  $('#roll').onclick=()=>{page='Date jar';render()}
@@ -163,7 +164,6 @@ function ourSpace(done){
  meta.letters.map((e,i)=>'<article><small>'+esc(who(e.author))+' · '+esc(displayDate(e.date))+'</small>'+subtitle(e.date<=today?e.text:'💌 '+tr('Sealed until the date above'))+(e.author===me()?'<button data-letter="'+i+'">'+tr('Remove')+'</button>':'')+'</article>').join('')+
  heading('Challenges')+goals.join('')+'<div class="badges">'+badgesPanel(done)+badges.map(([icon,name,v,max])=>'<div class="'+(v>=max?'won':'')+'">'+icon+' '+tr(name)+'<small>'+Math.min(v,max)+' / '+max+'</small><progress value="'+v+'" max="'+max+'"></progress></div>').join('')+'</div>'+
  heading('Activity')+meta.history.map(e=>subtitle(displayDate(e.date)+' · '+who(e.author)+' · '+e.text)).join('')
- $('#setDate').onclick=editProfiles
  bindAwards()
  $('#write').onclick=()=>showPanel('Love note or time capsule','<div class="grid">'+field({},'text','Message','textarea','required')+field({date:today},'date','Open on','date','required')+'</div>'+subtitle(tr('Surprises are hidden in the app only. Both partners have repository access.')),v=>record('letters',v))
  $('#goal').onclick=()=>showPanel('New challenge','<div class="grid">'+field({},'text','Challenge','text','required maxlength="100"')+field({date:shownDay(today).slice(0,7)},'date','Month',jalali?'text':'month','required')+field({target:1},'target','Target','number','required min="1"')+field({},'category','Category',['',...categories])+'</div>',v=>{

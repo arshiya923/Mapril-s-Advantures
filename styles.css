@@ -112,8 +112,12 @@ nav{margin-top:7px}
 main{margin-top:6px}
 .line,#pages,#refine,#advanced,.partners,.bar{display:flex;align-items:center;gap:10px}
 .line{justify-content:space-between;margin:14px 0}
+#editor .partners{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
+#editor .partners button{min-width:0;overflow-wrap:anywhere;padding-inline:6px;height:100%}
+#panelTitle:has(.icon){display:flex;align-items:center;gap:10px}
+#panelTitle .icon{width:24px;height:24px;color:var(--green)}
 #pages{justify-content:space-between;border-bottom:1px solid var(--line);margin:0 0 42px;padding-bottom:9px;gap:3px}
-#pages button{color:var(--muted);padding:8px 13px;font-weight:600;font-size:14px}
+#pages button{color:var(--muted);padding:10px 9px;font-weight:600;font-size:14px}
 #pages button[aria-pressed=true],#matches[aria-pressed=true],.selected,.partners [aria-pressed=true]{background:var(--tint);color:var(--green)}
 #mode{margin:0}
 #profiles{font-size:14px;min-width:0;padding:3px}
@@ -205,6 +209,11 @@ figcaption{color:var(--muted);font-size:13px}
 .pin{position:absolute;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:#b9354a;border:2px solid white;box-shadow:0 1px 4px #0006}
 .pin.visited{background:#146946}
 .pin:hover{background:#f39133;z-index:1}
+@media(max-width:740px){
+ #pages button{flex:1 1 auto;flex-direction:column;gap:5px;white-space:nowrap;padding:8px 3px}
+ #pages{gap:2px}
+}
+@media(max-width:359px){#pages button span{font-size:10px}}
 #pages:empty{display:none}
 #panel .grid input[type=file]{font-size:12px}
 #editor input[type=date],#editor input[type=month]{min-width:0;max-width:100%}

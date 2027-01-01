@@ -88,12 +88,12 @@ with tempfile.TemporaryDirectory() as temp:
     for asset in ('index.html','styles.css','world.svg','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
         (Path(temp)/asset).parent.mkdir(exist_ok=True,parents=True)
         shutil.copy(root/asset,Path(temp)/asset)
-    env = dict(os.environ,USER_1_PHONE=phone,USER_1_PASSWORD=password,USER_2_PHONE=other,USER_2_PASSWORD=second,MAPRIL_TOKEN=token,DATA_REPO=repo)
+    env = dict(os.environ,TOGETHER_SINCE='2020-03-21',USER_1_PHONE=phone,USER_1_PASSWORD=password,USER_2_PHONE=other,USER_2_PASSWORD=second,MAPRIL_TOKEN=token,DATA_REPO=repo)
     subprocess.run(['node',root/'scripts/build.mjs'],cwd=temp,env=env,check=True)
     public = Path(temp)/'dist'
     for asset in public.rglob('*'):
         if asset.is_dir(): continue
-        assert not any(s.encode() in asset.read_bytes() for s in (phone,other,password,second,token,repo))
+        assert not any(s.encode() in asset.read_bytes() for s in (phone,other,password,second,token,repo,'2020-03-21'))
     server = ThreadingHTTPServer(('127.0.0.1',0), partial(SimpleHTTPRequestHandler,directory=str(public)))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     url = 'http://127.0.0.1:%d/' % server.server_port
@@ -135,6 +135,11 @@ with tempfile.TemporaryDirectory() as temp:
         title = 'Café in Paris 🥐'
         add(p,title)
         p.click('#profiles')
+        assert p.locator('#panelTitle svg').count()==1 and p.locator('#pages svg').count()==6
+        assert not p.locator('[name=since],[name=currency]').count()
+        assert 'Editing your profile' not in p.inner_text('#editor')
+        assert p.evaluate("remote.sharedList.since==='2020-03-21'")
+        assert p.eval_on_selector('.partners','el=>Math.abs(el.children[1].getBoundingClientRect().right-el.getBoundingClientRect().right)<1')
         p.fill('[name=name]','April')
         p.click('#editor .primary')
         p.get_by_text('April',exact=True).first.wait_for()
@@ -179,15 +184,12 @@ with tempfile.TemporaryDirectory() as temp:
         q.click('#matches')
         q.click('.toggle')
         q.wait_for_selector('.done')
+        p.wait_for_selector('.done',timeout=8500)
         p.fill('#title','Tokyo')
         p.press('#title','Enter')
-        p.wait_for_selector('.done')
-        assert p.input_value('#title')=='Tokyo'
-        add(p,'Tokyo')
+        p.get_by_text('Tokyo',exact=True).wait_for()
         q.click('#matches')
-        q.click('#connect')
-        q.click('#openRepo')
-        q.get_by_text('Tokyo',exact=True).wait_for()
+        q.get_by_text('Tokyo',exact=True).wait_for(timeout=8500)
         saved=json.loads(base64.b64decode(file['content']))
         assert len(saved['tasks'])==2 and saved['tasks'][0]['cover'].startswith('photos/')
         assert saved['tasks'][0]['like0'] and saved['tasks'][0]['like1']
@@ -281,6 +283,7 @@ with tempfile.TemporaryDirectory() as temp:
         r.reload()
         r.wait_for_selector('.entry')
         assert r.locator('html').get_attribute('data-theme')=='14'
+        assert r.evaluate("remote.sharedList.since==='2020-03-21'")
         r.click('#more')
         r.click('#settings')
         r.click('#themePreference')

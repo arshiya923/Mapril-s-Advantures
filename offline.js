@@ -45,10 +45,10 @@ async function deviceStore(material,index,create=false,repo='',savedKey=null){
   if(current?.version!==version)throw Error(tr('Offline copy changed in another tab. Reopen the list.'))
  }
  return {
-  saved,key,loginSalt:saved?.loginSalt,
+  saved,key,since:saved?.since||'',loginSalt:saved?.loginSalt,
   async put(snapshot,dirty){
    const iv=crypto.getRandomValues(new Uint8Array(12))
-   const value={index,repo,dirty,loginSalt:this.loginSalt,sha:snapshot.sha,book:book(snapshot.rows,snapshot.meta)}
+   const value={index,repo,dirty,since:this.since,loginSalt:this.loginSalt,sha:snapshot.sha,book:book(snapshot.rows,snapshot.meta)}
    const bytes=new TextEncoder().encode(JSON.stringify(value))
    const payload=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes)
    const next=crypto.randomUUID()
@@ -64,7 +64,7 @@ async function offlineLogin(number,password,remembered=null){
   if(!remembered.offlineKey)return null
   const store=await deviceStore(null,remembered.partner,false,'',remembered.offlineKey)
   if(!store?.saved)return null
-  return {partner:remembered.partner,store,offlineOnly:true,key:remembered.key}
+  return {partner:remembered.partner,store,since:store.since,offlineOnly:true,key:remembered.key}
  }
  const bytes=new TextEncoder().encode(JSON.stringify([normalizePhone(number),password]))
  const material=await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey'])
@@ -73,7 +73,7 @@ async function offlineLogin(number,password,remembered=null){
  if(!store)throw Error(tr('No offline copy for these credentials. Connect to the internet and unlock first.'))
  const salt=store.loginSalt&&Uint8Array.from(atob(store.loginSalt),c=>c.charCodeAt(0))
  const key=salt&&await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-512'},material,{name:'AES-GCM',length:256},false,['decrypt'])
- return {partner:store.saved.index,store,offlineOnly:true,key}
+ return {partner:store.saved.index,store,since:store.since,offlineOnly:true,key}
 }
 function deviceSnapshot(store){
  return {sha:store.saved.sha,...readBook(store.saved.book)}
@@ -137,7 +137,7 @@ async function reconcile(session,snapshot){
 async function keepCopy(session,snapshot){
  const store=session.sharedList.store
  if(!store||store.saved?.dirty||session.conflict)return
- if(store.saved&&store.saved.sha===snapshot.sha&&store.saved.loginSalt===store.loginSalt)return
+ if(store.saved&&store.saved.sha===snapshot.sha&&store.saved.loginSalt===store.loginSalt&&store.saved.since===store.since)return
  try{await store.put(snapshot,false)}
  catch(error){notify(message(error))}
 }

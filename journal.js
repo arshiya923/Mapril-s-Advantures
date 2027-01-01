@@ -117,7 +117,7 @@ function group(title,body,open=false){
  return '<details '+(open?'open':'')+'><summary>'+esc(tr(title))+'</summary><div class="grid">'+body+'</div></details>'
 }
 function showPanel(title,body,onSave,saveText='Save'){
- panel.innerHTML='<form id="editor"><div class="line"><h2 id="panelTitle">'+esc(tr(title))+'</h2><button type="button" id="cancel" aria-label="Close">×</button></div>'+body+
+ panel.innerHTML='<form id="editor"><div class="line"><h2 id="panelTitle">'+(title==='Our profiles'?icon('people'):'')+esc(tr(title))+'</h2><button type="button" id="cancel" aria-label="Close">×</button></div>'+body+
  '<p role="alert" id="formError"></p>'+(onSave?'<div class="actions"><button class="primary">'+esc(tr(saveText))+'</button></div>':'')+'</form>'
  $('#cancel').onclick=()=>panel.close()
  const form=$('#editor')
@@ -142,16 +142,15 @@ panel.onclose=()=>{if(!panel.open)panel.replaceChildren()}
 function editProfiles(){
  const n=me(),u=meta.people[n]
  const body='<div class="partners">'+meta.people.map((person,i)=>'<button type="button" data-user="'+i+'" aria-pressed="'+(n===i)+'" '+(remote&&n!==i?'disabled':'')+'>'+profile(i)+esc(who(i))+'</button>').join('')+'</div>'+
- '<p>'+esc(tr(remote?'Editing your profile':'Choose who is using this device'))+'</p><div class="grid">'+
+ '<div class="grid">'+
  field(u,'name','Name','text','required maxlength="32"')+field(u,'nickname','Nickname','text','maxlength="24"')+
  field(u,'avatar','Avatar',['🌷','🌿','🐻','🐱','🦊','🐼','🌙','☀️','🐧','🦋','🍓','🪐'])+field(u,'color','Color',palette)+
- field(meta,'since','Together since','date','max="'+day()+'"')+field(meta,'currency','Currency','text','maxlength="10" required')+'</div>'
+ '</div>'
  showPanel('Our profiles',body,v=>{
   if(!v.name.trim())throw Error(tr('Enter a name'))
   panel.close()
   save((rows,m)=>{
    m.people[n]={...m.people[n],name:v.name.trim(),nickname:v.nickname.trim(),avatar:v.avatar,color:v.color}
-   m.since=v.since;m.currency=v.currency.trim()
    return rows
   })
  })

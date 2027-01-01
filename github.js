@@ -33,21 +33,28 @@ async function unlockRepository(number,password,remembered=null) {
   const store=await deviceStore(material,partner,create,config.repo,remembered?.offlineKey)
   if(create&&!store)throw Error(tr('This browser already has a copy for different credentials.'))
   if(remembered?.offlineKey&&!store&&await deviceRecord(partner))throw new SessionInvalid()
-  if(store)store.loginSalt=vault.entries[partner].salt
-  return Object.assign(repositoryClient(config),{partner,store,key})
+  if(store){store.loginSalt=vault.entries[partner].salt;store.since=config.since||''}
+  return Object.assign(repositoryClient(config),{partner,store,key,since:config.since})
 }
 
 function repositoryClient({repo,token}) {
   if (!/^[a-z0-9-]+\/[a-z0-9_-][a-z0-9_.-]*$/i.test(repo)) throw Error('Invalid repository configuration.')
   const root = 'https://api.github.com/repos/' + repo
   const path = '/contents/mapril.json'
-  async function request(suffix,body) {
+  let validator, retryAt=0
+  const unchanged=Symbol('unchanged')
+  async function request(suffix,body,etag) {
     const response = await fetch(root + suffix,{
       method:body?'PUT':'GET', credentials:'omit', cache:'no-store', redirect:'error',
       referrerPolicy:'no-referrer', signal:AbortSignal.timeout(18000),
-      headers:{Authorization:'Bearer '+token, Accept:'application/vnd.github+json','Content-Type':'application/json'},
+      headers:{...(etag?{'If-None-Match':etag}:{}),Authorization:'Bearer '+token, Accept:'application/vnd.github+json','Content-Type':'application/json'},
       body:body?JSON.stringify(body):undefined
     })
+    if(response.status===304&&etag)return unchanged
+    if(response.status===403||response.status===429){
+      const reset=response.headers.get('x-ratelimit-remaining')==='0'?Number(response.headers.get('x-ratelimit-reset'))*1000:0
+      retryAt=Math.max(reset||0,Date.now()+1000*(Number(response.headers.get('retry-after'))||60))
+    }
     if (response.status===404 && suffix===path && !body) return null
     if (!response.ok) throw Error(({
       401:'GitHub rejected the token. Renew it and redeploy.',
@@ -56,7 +63,9 @@ function repositoryClient({repo,token}) {
       409:'Someone else updated the list. Refresh and retry.',
       422:'Refresh the list and check branch permissions before retrying.'
     })[response.status] || 'GitHub is unavailable. Try again later.')
-    return response.json()
+    const data=await response.json()
+    if(suffix===path&&!body)validator={sha:data.sha,etag:response.headers.get('etag')}
+    return data
   }
   // Keep photos in the unlocked session only. Each upload uses an immutable filename.
   const byFile=new Map(), byImage=new Map()
@@ -96,11 +105,19 @@ function repositoryClient({repo,token}) {
     }
     return result
   }
-  return async function sharedList(payload) {
+  return async function sharedList(payload,watch) {
+    // Only revalidate the file on idle checks. Always verify privacy before writes.
+    let changed
+    if(watch){
+      if(Date.now()<retryAt)throw Error('Waiting for GitHub')
+      const etag=validator?.sha===watch.sha?validator?.etag:null
+      changed=await request(path,null,etag)
+      if(changed===unchanged||(changed&&changed.sha===watch.sha))return {sha:watch.sha}
+    }
     const info = await request('')
     if (info.private !== true) throw Error('Sharing requires a private repository.')
     if (!payload) {
-      const file = await request(path)
+      const file = watch?changed:await request(path)
       if (!file) return {sha:null,rows:[],meta:newMeta()}
       try {
         if (file.type!=='file'||file.encoding!=='base64'||!file.sha) throw Error()

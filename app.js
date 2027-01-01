@@ -2,6 +2,13 @@
 
 const $=s=>document.querySelector(s)
 const paths={
+ List:'M3 6l1.5 1.5L8 4m2 2h11M3 13l1.5 1.5L8 11m2 2h11M3 20l1.5 1.5L8 18m2 2h11',
+ Home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
+ 'Date jar':'M6 3h12v3H6zM7 6l-2 4v9q0 2 2 2h10q2 0 2-2v-9l-2-4M12 17c-8-5-2-8 0-5 2-3 8 0 0 5Z',
+ Map:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15',
+ Memories:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ Us:'M12 21C-8 8 6-2 12 6 18-2 32 8 12 21Z',
+ people:'M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q5 0 5 6',
  heart:'M12 21C-8 8 6-2 12 6 18-2 32 8 12 21Z',
  search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
  filters:'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
@@ -123,7 +130,7 @@ function displayRemote(snapshot){
 function message(error){
  return error.constructor===Error?error.message:'Connection failed. Check your network and refresh.'
 }
-async function sync(update,after){
+async function sync(update,after,live=false){
  if(busy)return
  const session=remote
  if(!session)return
@@ -134,8 +141,10 @@ async function sync(update,after){
  if(update){lock(true);mode.textContent=tr('Saving to GitHub…')}
  const request=++session.request
  try{
-  let snapshot=await session.sharedList()
+  let snapshot=await session.sharedList(null,live&&!pending?{sha:session.sha}:null)
   if(session!==remote||session.request!==request)return
+  session.failures=0
+  session.retryAt=0
   if(pending){
    snapshot=await reconcile(session,snapshot)
    displayRemote(snapshot)
@@ -159,12 +168,17 @@ async function sync(update,after){
   const saved=await session.sharedList({tasks:rows,meta:snapshot.meta,sha:snapshot.sha})
   lock(false)
   after?.()
+  changes?.postMessage(saved.sha)
   const committed={sha:saved.sha,rows,meta:snapshot.meta}
   displayRemote(committed)
   lock(true)
   await keepCopy(session,committed)
  }catch(error){
   if(session!==remote||request!==session.request)return
+  if(live){
+   session.failures=(session.failures||0)+1
+   session.retryAt=Date.now()+Math.min(60000,3000*2**session.failures)
+  }
   mode.textContent=tr('Sync paused · Open Shared to refresh')
   if(update)notify(tr('Save unconfirmed.')+' '+message(error))
  }finally{if(update||pending)lock(false)}
@@ -237,7 +251,18 @@ $('#openRepo').onclick=async()=>{
  }catch(error){problem.textContent=tr(message(error))}
  finally{lock(false);if(account.open&&!remote)passphrase.focus()}
 }
-setInterval(()=>{if(remote&&!document.hidden&&!dialog.open&&!account.open&&!panel.open&&!themes.open)sync()},30000)
+const changes=typeof BroadcastChannel==='function'?new BroadcastChannel('mapril-changes:'+location.pathname):null
+async function checkChanges(){
+ const session=remote
+ if(!session||session.polling||busy||document.hidden||!navigator.onLine||session.sharedList.offlineOnly||
+    session.conflict||session.retryAt>Date.now()||dialog.open||account.open||panel.open||themes.open)return
+ session.polling=true
+ try{await sync(null,null,true)}
+ finally{session.polling=false}
+}
+if(changes)changes.onmessage=e=>{if(remote&&remote.sha!==e.data)checkChanges()}
+document.addEventListener('visibilitychange',checkChanges)
+setInterval(checkChanges,3000)
 // Read and update inside one transaction so simultaneous tabs keep each other's changes.
 function save(update,after){
  if(remote)return sync(update,after)

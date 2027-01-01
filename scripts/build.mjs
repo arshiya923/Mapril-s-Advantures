@@ -5,6 +5,10 @@ import { readFile, writeFile, mkdir, copyFile, readdir } from 'node:fs/promises'
 import normalizePhone from '../phone.js'
 
 const { MAPRIL_TOKEN: token, DATA_REPO: repo } = process.env
+const since = process.env.TOGETHER_SINCE?.trim() || ''
+if (since && (!/^\d{4}-\d{2}-\d{2}$/.test(since) || !Number.isFinite(Date.parse(since)) ||
+    new Date(since).toISOString().slice(0,10)!==since || since>new Date(Date.now()+14*3600000).toISOString().slice(0,10)))
+  throw Error('TOGETHER_SINCE must be a valid date in YYYY-MM-DD format, no later than today.')
 const users = [1,2].map(n => {
   const phone = normalizePhone(process.env['USER_'+n+'_PHONE'])
   const password = process.env['USER_'+n+'_PASSWORD']
@@ -25,11 +29,11 @@ const entries = users.map(({phone,password},partner) => {
   const iv = randomBytes(12)
   const key = pbkdf2Sync(JSON.stringify([phone,password]), salt, 600000, 32, 'sha512')
   const cipher = createCipheriv('aes-256-gcm', key, iv)
-  const sealed = Buffer.concat([cipher.update(JSON.stringify({repo,token}), 'utf8'), cipher.final(), cipher.getAuthTag()])
+  const sealed = Buffer.concat([cipher.update(JSON.stringify({repo,token,since}), 'utf8'), cipher.final(), cipher.getAuthTag()])
   return {salt:salt.toString('base64'), iv:iv.toString('base64'), sealed:sealed.toString('base64')}
 })
 const vault = {version:2, entries}
-const sensitive = [token,repo,...users.flatMap(user => [user.phone,user.password])]
+const sensitive = [token,repo,...(since?[since]:[]),...users.flatMap(user => [user.phone,user.password])]
 
 await mkdir('dist/icons/love',{recursive:true})
 const assets = ['index.html','styles.css','world.svg','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','github.js','app.js','vault.json']
