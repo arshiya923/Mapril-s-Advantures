@@ -1,7 +1,8 @@
 'use strict'
 const prefsKey='mapril.preferences.'+location.pathname
-let persian=false,dark=false
-try{({persian=false,dark=false}=JSON.parse(localStorage.getItem(prefsKey)||'{}'))}catch{}
+const persian=false
+let dark=false
+try{({dark=false}=JSON.parse(localStorage.getItem(prefsKey)||'{}'))}catch{}
 function initFeatures(){
  $('#settings').onclick=preferences
  applyPrefs()
@@ -10,13 +11,9 @@ function initFeatures(){
 function renderTogether(){
  const el=$('#together'),since=remote?.sharedList.since||meta.since
  if(deployed&&!remote){el.hidden=true;el.replaceChildren();return}
- const portrait=n=>{
-  const avatar=meta.people[n].avatar
-  const custom=avatar&&avatar!==['🌷','🌿'][n]
-  return '<span aria-hidden="true" class="print print'+n+'">'+(custom?esc(avatar):'<img alt="" src="icons/love/icon-192.png">')+'</span>'
- }
+ const portrait=n=>profile(n,'print print'+n)
  const name=n=>'<bdi>'+esc(who(n))+'</bdi>'
- const names='<div class="couple">'+portrait(0)+'<div class="names">'+name(0)+icon('heart')+name(1)+'</div>'+portrait(1)+'</div>'
+ const names='<div class="couple">'+portrait(0)+'<div class="names'+(who(0).length+who(1).length>14?' longNames':'')+'">'+name(0)+icon('heart')+name(1)+'</div>'+portrait(1)+'</div>'
  const days=since?Math.max(0,Math.round((Date.parse(day())-Date.parse(since))/86400000)):0
  el.hidden=false
  el.innerHTML=names+(since?'<div class="anniversary"><span>'+tr('Together since')+' <time datetime="'+esc(since)+'">'+esc(displayDate(since))+'</time></span><strong>'+days.toLocaleString(persian?'fa-IR':'en-US')+' '+tr('days together')+'</strong></div>':'')
@@ -31,19 +28,15 @@ function calendarFile(t){
  setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 function preferences(){
- const accountLink=remote?'<button id="manageSession" type="button">'+icon('db')+esc(tr('Session and offline access'))+'</button>':''
- showPanel('Preferences','<button id="themePreference" type="button"></button><div class="grid">'+field({persian},'persian','فارسی','checkbox')+'</div>'+accountLink,v=>{
-  persian=!!v.persian
-  try{localStorage.setItem(prefsKey,JSON.stringify({dark,persian}))}catch{}
-  panel.close();applyPrefs();fillFilters();render()
- })
- if(remote)$('#manageSession').onclick=()=>{panel.close();openAccount()}
+ const signOut=remote?'<button id="disconnect" type="button">'+icon('signOut')+'Sign out</button>':''
+ showPanel('Preferences','<button id="themePreference" type="button"></button>'+signOut)
+ if(remote)$('#disconnect').onclick=()=>endSession()
  themes.preference()
 }
 const translations={
  'Photo':'عکس','Add photos':'افزودن عکس','Could not read this photo':'خواندن عکس ممکن نشد',
  'Not set':'تعیین نشده','Shamsi':'شمسی','Choose a date':'انتخاب تاریخ','Previous month or year':'ماه یا سال قبل','Next month or year':'ماه یا سال بعد','Choose month':'انتخاب ماه','Back to dates':'بازگشت به روزها',
- 'Session and offline access':'نشست و دسترسی آفلاین','Together since':'با هم از','Sync paused · Refresh in Preferences':'همگام‌سازی متوقف شد، از تنظیمات تازه‌سازی کنید',
+ 'Together since':'با هم از','Sync paused · Refresh in Preferences':'همگام‌سازی متوقف شد، از تنظیمات تازه‌سازی کنید',
  'Choose your theme':'پوسته خود را انتخاب کنید','Theme':'پوسته','Change theme':'تغییر پوسته','Light':'روشن','Dark':'تیره','Romantic':'عاشقانه','Preview':'پیش‌نمایش','Back to themes':'بازگشت به پوسته‌ها','Use theme':'انتخاب پوسته','Saving…':'در حال ذخیره…','Theme saved':'پوسته ذخیره شد','Save failed. Try again.':'ذخیره نشد. دوباره تلاش کنید.','Previous theme':'پوسته قبلی','Next theme':'پوسته بعدی','Your theme':'پوسته شما','Theme filters':'فیلتر پوسته‌ها',
  'Sign out':'خروج از حساب','Stay signed in for 5 years':'تا ۵ سال وارد بمانید','Anyone using this browser can open your list.':'هر کسی که از این مرورگر استفاده کند می‌تواند فهرست شما را ببیند.','Signed in until':'ورود معتبر تا','Session ended. Sign in again.':'نشست پایان یافت. دوباره وارد شوید.','Only signed in for this tab.':'ورود فقط برای این زبانه است.','Restoring session…':'در حال بازیابی نشست…',
 
@@ -63,7 +56,7 @@ function applyPrefs(){
  const root=document.documentElement
  root.lang=persian?'fa':'en';root.dir=persian?'rtl':'ltr'
  themes.refresh()
- for(const node of document.querySelectorAll('#date,.hero h1,#add button,nav button,.sort option,#filters span,#ideas button,#credentials label,#forget,#disconnect,footer button')){
+ for(const node of document.querySelectorAll('#date,.hero h1,#add button,nav button,.sort option,#filters span,#ideas button,#credentials label,footer button')){
   for(const child of node.childNodes)if(child.nodeType===3&&child.nodeValue.trim()){
    if(!labels.has(child))labels.set(child,child.nodeValue.trim())
    child.nodeValue=tr(labels.get(child))

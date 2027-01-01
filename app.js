@@ -2,6 +2,7 @@
 
 const $=s=>document.querySelector(s)
 const paths={
+ signOut:'M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5',
  gear:'M10 2h4l.6 2.5 1.9 1.1 2.5-.7 2 3.5-1.9 1.8v3.6l1.9 1.8-2 3.5-2.5-.7-1.9 1.1L14 22h-4l-.6-2.5-1.9-1.1-2.5.7-2-3.5 1.9-1.8v-3.6L3 8.4l2-3.5 2.5.7 1.9-1.1ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
  heart:'M12 21C-8 8 6-2 12 6 18-2 32 8 12 21Z',
  search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
@@ -123,10 +124,7 @@ function lock(value){
  $('main').inert=value
  phoneInput.disabled=value
  passphrase.disabled=value
- $('#forget').disabled=value
- $('#closeAccount').disabled=value
  $('#openRepo').disabled=value
- $('#disconnect').disabled=value
 }
 function displayRemote(snapshot){
  remote.sha=snapshot.sha
@@ -188,49 +186,23 @@ async function sync(update,after,live=false){
    session.failures=(session.failures||0)+1
    session.retryAt=Date.now()+Math.min(60000,3000*2**session.failures)
   }
-  mode.textContent=tr('Sync paused · Refresh in Preferences')
+  mode.textContent=tr('Sync paused · Reload to retry')
   if(update)notify(tr('Save unconfirmed.')+' '+message(error))
  }finally{if(update||pending)lock(false)}
 }
 function openAccount(){
- $('#disconnect').hidden=!remote
- const login=deployed&&!remote
- $('#accountTitle').textContent=login?"Mapril's Club":tr('Our shared list')
- $('#connected').hidden=login
- $('#connected').textContent=deployed?'':tr('Shared access is available on the GitHub Pages site after deployment.')
- $('#closeAccount').hidden=login
- $('#forget').hidden=!remote?.sharedList.store||remote.sharedList.offlineOnly||!!remote.sharedList.store.saved?.dirty
- if(remote){
-  $('#connected').textContent=remote.remembered?tr('Signed in until')+' '+displayDate(day(new Date(remote.remembered.expires))):tr('Only signed in for this tab.')
- }
- $('#credentials').hidden=!!remote||!deployed
- $('#openRepo').hidden=!deployed||!!remote?.sharedList.offlineOnly||!!remote?.conflict
- $('#openRepo').textContent=tr(remote?'Refresh':'Unlock')
- $('#closeAccount').textContent=tr('Close')
+ $('#accountTitle').textContent="Mapril's Club"
+ $('#credentials').hidden=false
+ $('#openRepo').textContent='Unlock'
  $('#problem').textContent=''
  account.showModal()
- if(!remote&&deployed)phoneInput.focus()
+ phoneInput.focus()
 }
 dialog.onclose=()=>{$('dialog input').value='';$('dialog .primary').onclick=null}
 account.onclose=()=>{phoneInput.value='';passphrase.value=''}
 phoneInput.onkeydown=e=>{if(e.key==='Enter')passphrase.focus()}
 passphrase.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#openRepo').click()}
 account.oncancel=e=>{if(busy||deployed&&!remote)e.preventDefault()}
-$('#closeAccount').onclick=()=>{if(!busy)account.close()}
-$('#forget').onclick=async()=>{
- try{
-  await remote.sharedList.store.remove()
-  remote.sharedList.store=null
-  if(remote.remembered){
-   const saved=remote.remembered
-   delete saved.offlineKey
-   await sessionRecord(value=>value?.id===saved.id?saved:value)
-  }
-  $('#forget').hidden=true
-  $('#connected').textContent=tr('Offline copy removed')
- }catch(error){$('#problem').textContent=message(error)}
-}
-$('#disconnect').onclick=()=>endSession()
 $('#openRepo').onclick=async()=>{
  if(!deployed)return
  if(!remote&&!phoneInput.value)return phoneInput.focus()

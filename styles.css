@@ -187,7 +187,7 @@ progress{width:100%;height:10px;accent-color:var(--green)}
  
  #details{display:flex}
 }
-@media(max-width:359px){#title{font-size:14px}.brand{font-size:15px}}
+@media(max-width:359px){#title{font-size:16px}.brand{font-size:15px}}
 .thread>div{border-inline-start:3px solid var(--tint);padding-inline-start:12px}
 .thread p{white-space:pre-wrap;color:var(--ink)}
 html[data-shared]:not(.signed-in) :is(header,main){filter:blur(10px);pointer-events:none;user-select:none}
@@ -207,20 +207,23 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 #offlineStatus:empty{display:none}
 #offlineStatus button{padding:6px 8px;text-decoration:underline}
 
-#manageSession{font-size:14px;color:var(--green);padding:10px 0;margin-bottom:12px}
+#disconnect{width:100%;min-height:46px;margin:0 0 19px;padding:10px 14px;border:1px solid var(--line);background:var(--paper);color:var(--green);font-weight:600;border-radius:12px;gap:9px}
+#disconnect:hover,#disconnect:focus-visible{background:var(--tint);border-color:var(--green)}
+#disconnect .icon{width:18px;height:18px}
 
 #mode{margin:9px 3px 0;text-align:end}
 #together{position:relative;isolation:isolate;overflow:hidden;margin:14px 0 18px;padding:21px 14px 16px;text-align:center;border:1px solid color-mix(in srgb,var(--portrait-edge) 50%,var(--line));border-radius:21px;background:linear-gradient(110deg,color-mix(in srgb,var(--portrait-hue) 48%,var(--surface)),var(--surface) 86%)}
 #together:before{content:'';position:absolute;inset:0;z-index:-1;opacity:.11;background:var(--wall,none) center/115px;mask-image:linear-gradient(90deg,black,transparent 36% 64%,black)}
 .couple,.names,.anniversary{display:flex;align-items:center;justify-content:center}
-.couple{gap:clamp(14px,5vw,29px)}
+.couple{gap:clamp(9px,3vw,24px);padding-inline:5px;container-type:inline-size}
 .names{gap:clamp(7px,2.2vw,14px);font:bold clamp(22px,7vw,36px)/1.1 Georgia,serif;letter-spacing:-.035em;min-width:0}
 .names bdi{min-width:0;overflow-wrap:anywhere}
 .names .icon{width:.68em;height:.68em;stroke:var(--green);stroke-width:2;fill:transparent;overflow:visible}
 .print{position:relative;display:grid;place-items:center;flex:none;width:clamp(39px,11vw,56px);aspect-ratio:1;border-radius:12px;background:var(--tint);outline:3px solid color-mix(in srgb,var(--surface),white 65%);box-shadow:0 4px 10px #291b2840;overflow:hidden;font-size:26px;transform:rotate(-7deg)}
 .print1{transform:rotate(7deg)}
-.print img{position:absolute;width:193%;max-width:none;top:-48%;left:-6%}
-.print1 img{left:-91%}
+.avatar{position:relative;overflow:hidden;vertical-align:middle}
+:is(.print,.avatar) img:is(.duck0,.duck1){position:absolute;width:193%;height:auto;max-width:none;top:-48%;left:-91%;border-radius:0;margin:0}
+:is(.print,.avatar) img.duck1{left:-6%}
 .anniversary{flex-wrap:wrap;gap:4px 0;margin-top:15px;font-size:clamp(11px,3vw,14px);color:var(--ink)}
 .anniversary strong{color:var(--green);font-weight:600}
 .anniversary strong:before{content:'·';margin-inline:8px}
@@ -292,3 +295,72 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 #photoGrid button{position:absolute;inset-block-start:4px;inset-inline-end:4px;border-radius:50%;background:#23161bc9;color:white;width:29px;height:29px;font-size:21px}
 #editor button:disabled{opacity:.55}
 #editor .solarPicker button:disabled{opacity:.3}
+
+/* Use the visible viewport as browser bars expand and collapse. */
+@media screen{
+ html{overflow:hidden}
+ body{height:100vh;height:100dvh;overflow:auto;display:flex;flex-direction:column}
+ body:has(dialog[open]),html[data-shared]:not(.signed-in) body{overflow:hidden}
+ body>header,body>main{width:100%;margin-block:0;flex:none}
+ body>main{flex-grow:1;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ #empty{padding-block:clamp(16px,calc(22dvh - 160px),58px) 0}
+ #empty svg{width:clamp(78px,calc(30dvh - 144px),146px);margin-bottom:12px}
+ #ideas{margin-top:14px}
+}
+@media screen and (max-height:800px){
+ header{padding-block:12px}
+ .hero{padding-block:8px 14px}
+ #together{margin-block:10px 14px;padding-block:15px 12px}
+ #empty p{margin:6px auto}
+ #ideas{margin-top:9px}
+}
+@media screen and (max-height:700px){
+ #empty>svg{display:none}
+ #empty h2{font-size:21px}
+ #ideas button{padding-block:4px}
+}
+@media screen and (max-height:700px){
+ #empty{padding-top:10px}
+}
+@media screen and (max-height:630px) and (max-width:480px){
+ header{padding-block:7px}
+ .hero h1{font-size:30px}
+ #land{width:46%}
+ .hero{padding-block:2px 8px}
+ #together{padding-block:9px;margin-block:7px}
+ .anniversary{margin-top:10px}
+ #ideas{gap:5px}
+ #ideas button{font-size:12px;padding:3px 7px}
+ #empty p{font-size:13px}
+}
+
+@media screen{
+ body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ #panel{scroll-padding-block:72px 80px}
+ .names{font-size:clamp(16px,5.8cqi,36px)}
+ .names.longNames{font-size:clamp(17px,4.4cqi,32px)}
+ @container (max-width:365px){
+  .names.longNames{flex-direction:column;gap:2px;font-size:clamp(17px,6cqi,22px)}
+ }
+}
+@media screen and (pointer:coarse){
+ #settings,#details,#cancel,.actions .square{width:44px;height:44px}
+ #title,.search input{font-size:16px}
+ .toggle{position:relative}
+ .toggle:after{content:'';position:absolute;inset:-10px}
+ .solarGrid button{min-height:44px}
+}
+@media screen and (max-height:480px){
+ #editor>.line,#editor>.actions{padding-block:5px}
+ #panel{max-height:96dvh;scroll-padding-block:56px 60px}
+ #editor .solarPicker{max-height:96dvh}
+}
+@media screen and (max-width:480px){
+ .hero h1{max-width:52%;font-size:clamp(30px,10vw,40px);text-wrap:balance}
+ #land{width:48%}
+}
+@media screen and (max-width:359px){
+ #title::placeholder{font-size:13px}
+ .anniversary{flex-direction:column}
+ .anniversary strong:before{content:none}
+}

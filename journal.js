@@ -13,7 +13,12 @@ const displayDate=d=>d?new Intl.DateTimeFormat(persian?'fa-IR':'en-GB',{calendar
 const interests=t=>[t.like0,t.like1]
 const match=t=>t.like0&&t.like1
 const concealed=t=>t.reveal>day()&&t.author!==me()
-const profile=n=>'<span class="avatar">'+esc(meta.people[n].avatar)+'</span>'
+function profile(n,frame='avatar'){
+ const avatar=meta.people[n].avatar
+ const custom=avatar&&avatar!==['🌷','🌿'][n]
+ const image='<img alt="" class="duck'+n+'" src="icons/love/icon-192.png">'
+ return '<span aria-hidden="true" class="'+frame+'">'+(custom?esc(avatar):image)+'</span>'
+}
 function newMeta(){
  return {people:[{name:'Partner 1',nickname:'',avatar:'🌷'},{name:'Partner 2',nickname:'',avatar:'🌿'}],since:'',currency:'USD'}
 }

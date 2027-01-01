@@ -147,7 +147,9 @@ with tempfile.TemporaryDirectory() as temp:
         p.click('.heart')
         p.wait_for_selector('.heart[aria-pressed=true]')
         p.click('.entry')
-        assert '🌷' in p.inner_text('.byline')
+        assert p.is_visible('.byline .avatar img.duck0')
+        assert p.is_visible('.print0 img.duck0') and p.is_visible('.print1 img.duck1')
+        assert p.evaluate("parseFloat(getComputedStyle(document.querySelector('.print0 img')).left)<parseFloat(getComputedStyle(document.querySelector('.print1 img')).left)")
         assert not p.locator('#editor details').count()
         assert p.locator('#editor [role=combobox]').count()==3
         p.click('#choice-category')
@@ -163,7 +165,7 @@ with tempfile.TemporaryDirectory() as temp:
         p.set_input_files('#photoFiles',[dict(name='test.png',mimeType='image/png',buffer=p.screenshot()),dict(name='other.png',mimeType='image/png',buffer=p.locator('#editor').screenshot())])
         p.wait_for_selector('#photoGrid div:nth-child(2) img')
         p.click('#editor .primary')
-        p.wait_for_selector('.entry img')
+        p.wait_for_selector('.entry > img')
         assert len(photos)==2
         q = page(browser,url,1440)
         unlock(q,second,'۰۰۱۲۰۲۵۵۵۰۱۲۴')
@@ -179,13 +181,13 @@ with tempfile.TemporaryDirectory() as temp:
         assert q.locator('html').get_attribute('data-theme')=='26'
         q.click('#themePreference')
         choose(q,'27')
-        q.click('#editor .primary')
+        q.click('#cancel')
         assert [user['theme'] for user in json.loads(base64.b64decode(file['content']))['meta']['people']]==['22','27']
         q.reload()
         q.wait_for_selector('html[data-theme="27"]')
         assert not q.is_visible('#themeDialog')
         assert q.evaluate('remote.sharedList.partner')==1
-        q.wait_for_selector('.entry img')
+        q.wait_for_selector('.entry > img')
         assert 'Partner 1' in q.inner_text('.entry')
         assert q.locator('.heart').get_attribute('aria-pressed')=='false'
         q.click('.heart')
@@ -208,15 +210,13 @@ with tempfile.TemporaryDirectory() as temp:
         assert q.locator('.entry').count()==1
         q.fill('#query','')
         p.click('#settings')
-        p.click('#manageSession')
         p.click('#disconnect')
         p.wait_for_selector('#phone')
         assert not p.input_value('#passphrase') and not p.input_value('#phone')
         q.reload()
         q.get_by_text('Tokyo',exact=True).wait_for()
         q.click('#settings')
-        q.click('#manageSession')
-        q.get_by_text('Signed in until',exact=False).wait_for()
+        assert q.is_visible('#disconnect') and not q.locator('#manageSession,[name=persian],#editor .primary').count()
         q.click('#disconnect')
         q.reload()
         q.wait_for_selector('#passphrase')
@@ -231,7 +231,6 @@ with tempfile.TemporaryDirectory() as temp:
         q.wait_for_selector('.entry')
         assert json.loads(base64.b64decode(file['content']))==original
         q.click('#settings')
-        q.click('#manageSession')
         q.click('#disconnect')
         q.wait_for_selector('#passphrase')
         previous={'version':1,'tasks':[dict(id='original',created=1,star=True,title='Older idea',done=False)]}
@@ -273,9 +272,8 @@ with tempfile.TemporaryDirectory() as temp:
             }''')
             assert p.eval_on_selector('#themeBody','el=>el.scrollWidth===el.clientWidth')
         choose(p,'12')
-        p.check('[name=persian]')
-        p.click('#editor .primary')
-        assert p.locator('html').get_attribute('dir')=='rtl'
+        assert not p.locator('[name=persian],#disconnect').count()
+        p.click('#cancel')
         for width in (320,390,768,1440):
             p.set_viewport_size({'width':width,'height':840})
             assert p.evaluate('document.documentElement.scrollWidth')<=width
@@ -294,7 +292,7 @@ with tempfile.TemporaryDirectory() as temp:
         r.click('#settings')
         r.click('#themePreference')
         choose(r,'24')
-        r.click('#editor .primary')
+        r.click('#cancel')
         add(r,'Away from Wi-Fi')
         r.reload()
         r.get_by_text('Away from Wi-Fi',exact=True).wait_for()
@@ -315,9 +313,9 @@ with tempfile.TemporaryDirectory() as temp:
         r.click('dialog[open] .primary')
         r.get_by_text('Unsynced memory',exact=True).wait_for(state='detached')
         r.click('#settings')
-        r.click('#manageSession')
-        r.click('#forget')
-        r.get_by_text('Offline copy removed').wait_for()
+        r.click('#disconnect')
+        r.wait_for_selector('#phone')
+        assert not r.evaluate('sessionRecord()')
         p = browser.new_page()
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.goto((root/'index.html').as_uri())
@@ -327,7 +325,7 @@ with tempfile.TemporaryDirectory() as temp:
         p.set_viewport_size(dict(width=390,height=830))
         p.click('#settings')
         assert not p.locator('[name=jalali]').count()
-        p.click('#editor .primary')
+        p.click('#cancel')
         p.click('#details')
         p.fill('[name=title]','Road trip')
         p.fill('[data-solar=date]','1405/01/01')
@@ -384,7 +382,6 @@ with tempfile.TemporaryDirectory() as temp:
         twin.goto(url)
         twin.wait_for_selector('.entry')
         tab.click('#settings')
-        tab.click('#manageSession')
         tab.click('#disconnect')
         twin.wait_for_selector('.entry',state='detached')
         twin.reload()
