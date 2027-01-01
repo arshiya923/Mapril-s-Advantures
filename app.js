@@ -2,10 +2,10 @@
 
 const $=s=>document.querySelector(s)
 const paths={
+ chevron:'M5 9l7 7 7-7',
+ gear:'M10 2h4l.6 2.5 1.9 1.1 2.5-.7 2 3.5-1.9 1.8v3.6l1.9 1.8-2 3.5-2.5-.7-1.9 1.1L14 22h-4l-.6-2.5-1.9-1.1-2.5.7-2-3.5 1.9-1.8v-3.6L3 8.4l2-3.5 2.5.7 1.9-1.1ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
  List:'M3 6l1.5 1.5L8 4m2 2h11M3 13l1.5 1.5L8 11m2 2h11M3 20l1.5 1.5L8 18m2 2h11',
  Home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
- 'Date jar':'M6 3h12v3H6zM7 6l-2 4v9q0 2 2 2h10q2 0 2-2v-9l-2-4M12 17c-8-5-2-8 0-5 2-3 8 0 0 5Z',
- Map:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15',
  Memories:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  Us:'M12 21C-8 8 6-2 12 6 18-2 32 8 12 21Z',
  people:'M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q5 0 5 6',
@@ -27,8 +27,27 @@ function icon(name){
 }
 document.querySelectorAll('i').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const tabs=[...document.querySelectorAll('#listPage nav button')]
-const input=$('#title'), menu=$('#menu'), dialog=$('dialog'), toast=$('#toast')
+const input=$('#title'), dialog=$('dialog'), toast=$('#toast')
 let tasks=[], filter=0, db, timer
+function celebrate(button){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const box=button.getBoundingClientRect()
+ const burst=document.createElement('span')
+ burst.className='heartBurst'
+ burst.setAttribute('aria-hidden','true')
+ burst.innerHTML=icon('heart').repeat(5)
+ document.body.append(burst)
+ const x=box.left+box.width/2,y=box.top+box.height/2
+ Array.from(burst.children).forEach((heart,i)=>{
+  const dx=(i-2)*17,dy=-80+Math.abs(i-2)*14
+  heart.animate([
+   {transform:'translate('+x+'px,'+y+'px) scale(.25)',opacity:0},
+   {opacity:1,offset:.2},
+   {transform:'translate('+(x+dx)+'px,'+(y+dy)+'px) rotate('+dx+'deg) scale(.85)',opacity:0}
+  ],{duration:880,delay:i*45,easing:'ease-out',fill:'both'})
+ })
+ setTimeout(()=>burst.remove(),1150)
+}
 function notify(message,undo){
  if(themes.open){themes.feedback(message);return}
  clearTimeout(timer)
@@ -103,12 +122,11 @@ function switchView(){
  page='List'
  render()
  offlineBanner()
- $('#status').textContent=remote?'Shared':'Shared list'
- $('#connect').title=remote?'Manage shared list':'Open our shared list'
  mode.textContent=remote?'Loading shared list…':'Saved on this device only'
 }
 function lock(value){
  busy=value
+ $('#settings').disabled=value
  $('main').inert=value
  phoneInput.disabled=value
  passphrase.disabled=value
@@ -116,14 +134,12 @@ function lock(value){
  $('#closeAccount').disabled=value
  $('#openRepo').disabled=value
  $('#disconnect').disabled=value
- $('#connect').disabled=value
- $('#more').disabled=value
 }
 function displayRemote(snapshot){
  remote.sha=snapshot.sha
  tasks=snapshot.rows
  meta=snapshot.meta
- mode.textContent=snapshot.sha?'Shared via GitHub · Up to date':'Connected · Your first addition starts the shared list'
+ mode.textContent='· Up to date'
  render()
  offlineBanner()
 }
@@ -156,7 +172,7 @@ async function sync(update,after,live=false){
     displayRemote(snapshot)
     await keepCopy(session,snapshot)
    }
-   else mode.textContent=tr(snapshot.sha?'Shared via GitHub · Up to date':'Connected · Your first addition starts the shared list')
+   else mode.textContent=tr('· Up to date')
    return
   }
   if(snapshot.sha!==session.sha&&!update.themeOnly){
@@ -179,11 +195,11 @@ async function sync(update,after,live=false){
    session.failures=(session.failures||0)+1
    session.retryAt=Date.now()+Math.min(60000,3000*2**session.failures)
   }
-  mode.textContent=tr('Sync paused · Open Shared to refresh')
+  mode.textContent=tr('Sync paused · Refresh in Preferences')
   if(update)notify(tr('Save unconfirmed.')+' '+message(error))
  }finally{if(update||pending)lock(false)}
 }
-$('#connect').onclick=()=>{
+function openAccount(){
  $('#disconnect').hidden=!remote
  const login=deployed&&!remote
  $('#accountTitle').textContent=login?"Mapril's Club":tr('Our shared list')
@@ -340,15 +356,6 @@ function promptAction(heading,detail,label,action,value){
  if(!field.hidden)field.select()
 }
 $('footer button').onclick=()=>promptAction('Clear done?','Remove finished adventures from this list? GitHub keeps earlier versions.','Clear',()=>save(rows=>rows.filter(t=>!t.done)))
-function toggleMenu(show){
- $('#previous').hidden=!!remote||!db
- menu.hidden=!show
- $('#more').setAttribute('aria-expanded',show)
-}
-$('#more').onclick=()=>toggleMenu(menu.hidden)
-document.addEventListener('click',e=>{if(!e.target.closest('#more'))toggleMenu(false)})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggleMenu(false);$('#more').focus()}})
-$('#export').onclick=()=>downloadBook(book(tasks,meta))
 function downloadBook(data){
  if(!db&&!remote)return unavailable()
  const link=document.createElement('a')
@@ -357,27 +364,6 @@ function downloadBook(data){
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
-function previousBackup(){
- const request=db.transaction('lists').objectStore('lists').get('previous')
- request.onsuccess=()=>{
-  if(!request.result)return notify(tr('No previous local version yet.'))
-  const {rows,meta:details}=readBook(request.result)
-  downloadBook(book(rows,details))
- }
-}
-$('#import').onclick=()=>$('#file').click()
-$('#file').onchange=async e=>{
- const target=remote
- const file=e.target.files[0]
- if(!file)return
- e.target.value=''
- try{
-  const data=JSON.parse(await file.text())
-  if(target!==remote||busy||account.open||panel.open)return
-  importBook(readBook(data))
- }catch{notify('Choose a valid Mapril’s Advantures JSON backup.')}
-}
-
 initJournal()
 if(deployed)mode.textContent=tr('Restoring session…')
 window.addEventListener('pageshow',event=>{

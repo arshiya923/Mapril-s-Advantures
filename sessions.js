@@ -68,7 +68,6 @@ async function endSession(expired=false,external=false){
  if(panel.open)panel.close()
  if(dialog.open)dialog.close()
  if(account.open)account.close()
- toggleMenu(false)
  switchView()
  lock(true)
  try{
@@ -80,7 +79,7 @@ async function endSession(expired=false,external=false){
   if(!deployed&&db)save()
  }
  if(deployed){
-  $('#connect').click()
+  openAccount()
   if(expired)$('#problem').textContent=tr('Session ended. Sign in again.')
  }
 }
@@ -114,13 +113,18 @@ async function resumeSession(showLogin=true){
   const client=await (navigator.onLine?unlockRepository:offlineLogin)(null,null,saved)
   if(!client)return
   const session={request:0,remembered:saved,sharedList:client}
-  const snapshot=await openSnapshot(session)
+  const cached=!!(navigator.onLine&&client.store?.saved&&!client.store.saved.dirty)
+  const snapshot=cached?deviceSnapshot(client.store):await openSnapshot(session)
   if((await sessionRecord())?.id!==saved.id||signedOut(saved)||saved.expires<=Date.now())return
   remote=session
   switchView()
   displayRemote(snapshot)
   scheduleExpiry()
   themes.welcome()
+  if(cached){
+   mode.textContent=tr('Checking for changes…')
+   queueMicrotask(checkChanges)
+  }
  }catch(error){
   if(error instanceof SessionInvalid)await removeSession(saved.id)
   problem=message(error)
@@ -129,7 +133,7 @@ async function resumeSession(showLogin=true){
   lock(false)
   if(!remote){
    if(showLogin){
-    $('#connect').click()
+    openAccount()
     $('#problem').textContent=tr(problem)
    }else if(problem)notify(tr(problem))
   }

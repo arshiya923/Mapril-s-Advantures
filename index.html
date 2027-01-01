@@ -6,6 +6,15 @@
 <title>Mapril’s Advantures · Couple’s Bucket List</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<script defer src="phone.js"></script>
+<script defer src="github.js"></script>
+<script defer src="journal.js"></script>
+<script defer src="features.js"></script>
+<script defer src="extras.js"></script>
+<script defer src="offline.js"></script>
+<script defer src="sessions.js"></script>
+<script defer src="themes.js"></script>
+<script defer src="app.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/love/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/love/favicon-32.png">
@@ -16,10 +25,7 @@
 <header>
 <div class="brand"><img src="icons/love/icon-192.png" width="38" height="38" alt="">Mapril’s Advantures</div>
 <div class="tools">
-<button class="storage" id="connect" title="Open our shared list"><i data-icon="db"></i><span id="status">Shared list</span></button>
-<button id="more" class="square" aria-label="Backup options" aria-expanded="false" aria-controls="menu"><i data-icon="dots"></i></button>
-<div id="menu" hidden><button id="export"><i data-icon="down"></i>Export backup</button><button id="import"><i data-icon="up"></i>Import backup</button></div>
-<input type="file" id="file" hidden accept=".json,application/json">
+<button id="settings" class="square" aria-label="Preferences" title="Preferences"><i data-icon="gear"></i></button>
 </div>
 </header>
 <main>
@@ -47,6 +53,7 @@
 <path d="M153 34q6-1 10 5 2-6 9-8m11-12q5 0 8 4 2-5 7-6m-4 21q4-1 7 3 1-4 6-5" fill="none" stroke="#41604c" stroke-width="2" stroke-linecap="round"/>
 </svg>
 </div>
+<div id="together" hidden></div>
 <form id="add"><i data-icon="circle"></i><input id="title" aria-label="New adventure" placeholder="Our next adventure…" maxlength="500" required autocomplete="off" dir="auto"><button type="button" id="details" title="Add with details" aria-label="Add with details"><i data-icon="edit"></i></button><button class="primary"><i data-icon="plus"></i>Add</button></form>
 <div class="line"><button id="profiles"></button><div id="mode">Saved on this device only</div></div>
 <div id="refine" hidden>
@@ -130,13 +137,4 @@
  <div id="themeFeedback" role="alert" hidden></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script src="phone.js"></script>
-<script src="github.js"></script>
-<script src="journal.js"></script>
-<script src="features.js"></script>
-<script src="extras.js"></script>
-<script src="offline.js"></script>
-<script src="sessions.js"></script>
-<script src="themes.js"></script>
-<script src="app.js"></script>
 </html>

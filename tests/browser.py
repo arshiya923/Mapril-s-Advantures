@@ -76,7 +76,7 @@ def choose(p,theme):
     assert p.locator('html').get_attribute('data-theme')==theme
     p.click('#applyTheme')
     p.wait_for_selector('#themeDialog',state='hidden')
-    p.wait_for_selector('#connect:enabled')
+    p.wait_for_selector('#settings:enabled')
     assert p.locator('html').get_attribute('data-theme')==theme
 
 def add(p,title):
@@ -85,7 +85,7 @@ def add(p,title):
     p.get_by_text(title,exact=True).wait_for()
 
 with tempfile.TemporaryDirectory() as temp:
-    for asset in ('index.html','styles.css','world.svg','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
+    for asset in ('index.html','styles.css','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
         (Path(temp)/asset).parent.mkdir(exist_ok=True,parents=True)
         shutil.copy(root/asset,Path(temp)/asset)
     env = dict(os.environ,TOGETHER_SINCE='2020-03-21',USER_1_PHONE=phone,USER_1_PASSWORD=password,USER_2_PHONE=other,USER_2_PASSWORD=second,MAPRIL_TOKEN=token,DATA_REPO=repo)
@@ -134,9 +134,14 @@ with tempfile.TemporaryDirectory() as temp:
         assert p.locator('.task').count()==0
         title = 'Café in Paris 🥐'
         add(p,title)
+        assert p.locator('#together time').get_attribute('datetime')=='2020-03-21'
+        assert not p.locator('#menu,#connect,#import,#export,#people').count()
+        assert p.is_visible('#settings svg')
+        assert p.inner_text('#mode')=='· Up to date'
+        assert p.is_visible('#profiles svg')
         p.click('#profiles')
-        assert p.locator('#panelTitle svg').count()==1 and p.locator('#pages svg').count()==6
-        assert not p.locator('[name=since],[name=currency]').count()
+        assert p.locator('#panelTitle svg').count()==1 and p.locator('#pages svg').count()==4
+        assert not p.locator('[name=since],[name=currency],[name=color],[name=avatar]').count()
         assert 'Editing your profile' not in p.inner_text('#editor')
         assert p.evaluate("remote.sharedList.since==='2020-03-21'")
         assert p.eval_on_selector('.partners','el=>Math.abs(el.children[1].getBoundingClientRect().right-el.getBoundingClientRect().right)<1')
@@ -160,7 +165,6 @@ with tempfile.TemporaryDirectory() as temp:
         choose(q,'26')
         q.get_by_text(title,exact=True).wait_for()
         assert p.locator('html').get_attribute('data-theme')=='22'
-        q.click('#more')
         q.click('#settings')
         q.click('#themePreference')
         q.click('[data-group=Romantic]')
@@ -197,24 +201,19 @@ with tempfile.TemporaryDirectory() as temp:
         q.fill('#query','paris')
         assert q.locator('.entry').count()==1
         q.fill('#query','')
-        q.click('[data-page=Map]')
-        q.wait_for_selector('.pin.visited')
         q.click('[data-page=Memories]')
         q.wait_for_selector('article')
-        q.click('[data-page="Date jar"]')
-        q.click('#spin')
-        q.wait_for_selector('#commit')
-        q.click('#commit')
-        q.wait_for_selector('#roll')
         q.click('[data-page=Us]')
         q.wait_for_selector('.badges')
-        p.click('#connect')
+        p.click('#settings')
+        p.click('#manageSession')
         p.click('#disconnect')
         p.wait_for_selector('#phone')
         assert not p.input_value('#passphrase') and not p.input_value('#phone')
         q.reload()
         q.get_by_text('Tokyo',exact=True).wait_for()
-        q.click('#connect')
+        q.click('#settings')
+        q.click('#manageSession')
         q.get_by_text('Signed in until',exact=False).wait_for()
         q.click('#disconnect')
         q.reload()
@@ -241,14 +240,8 @@ with tempfile.TemporaryDirectory() as temp:
         p.wait_for_selector('#empty')
         add(p,'Keep local')
         add(p,'Offline adventure')
-        p.click('#more')
-        with p.expect_download() as download:
-            p.click('#previous')
-        backup=json.loads(download.value.path().read_text(encoding='utf8'))
-        assert [t['title'] for t in backup['tasks']]==['Keep local']
         p.reload()
         p.get_by_text('Offline adventure',exact=True).wait_for()
-        p.click('#more')
         p.click('#settings')
         p.click('#themePreference')
         for width in (320,390,768,1440):
@@ -269,7 +262,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert p.locator('html').get_attribute('dir')=='rtl'
         for width in (320,390,768,1440):
             p.set_viewport_size({'width':width,'height':840})
-            for section in ('Home','Map','Us','Memories','Date jar','List'):
+            for section in ('Home','Us','Memories','List'):
                 p.click('[data-page="'+section+'"]')
                 assert p.evaluate('document.documentElement.scrollWidth')<=width,(width,section)
         p.context.set_offline(False)
@@ -284,7 +277,6 @@ with tempfile.TemporaryDirectory() as temp:
         r.wait_for_selector('.entry')
         assert r.locator('html').get_attribute('data-theme')=='14'
         assert r.evaluate("remote.sharedList.since==='2020-03-21'")
-        r.click('#more')
         r.click('#settings')
         r.click('#themePreference')
         choose(r,'24')
@@ -308,7 +300,8 @@ with tempfile.TemporaryDirectory() as temp:
         r.get_by_text('Use GitHub version',exact=True).click()
         r.click('dialog[open] .primary')
         r.get_by_text('Unsynced memory',exact=True).wait_for(state='detached')
-        r.click('#connect')
+        r.click('#settings')
+        r.click('#manageSession')
         r.click('#forget')
         r.get_by_text('Offline copy removed').wait_for()
         p = browser.new_page()
@@ -318,7 +311,6 @@ with tempfile.TemporaryDirectory() as temp:
         L=p.locator
         p.set_default_timeout(2500)
         p.set_viewport_size(dict(width=390,height=830))
-        p.click('#more')
         p.click('#settings')
         p.check('[name=jalali]')
         p.click('#editor .primary')
@@ -390,7 +382,8 @@ with tempfile.TemporaryDirectory() as temp:
         twin=ctx.new_page()
         twin.goto(url)
         twin.wait_for_selector('.entry')
-        tab.click('#connect')
+        tab.click('#settings')
+        tab.click('#manageSession')
         tab.click('#disconnect')
         twin.wait_for_selector('.entry',state='detached')
         twin.reload()

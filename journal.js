@@ -3,7 +3,6 @@ const categories=['Other','Travel','Food','Outdoors','Entertainment','Romantic',
 const stages=['Dreaming','Planning','Scheduled','Experienced','Do it again']
 const seasons=['Any season','Spring','Summer','Autumn','Winter']
 const priorities=['Normal','High','Low']
-const palette=['Rose','Pine','Ocean','Plum','Amber']
 const panel=document.querySelector('#panel')
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
@@ -14,9 +13,9 @@ const displayDate=d=>d?new Intl.DateTimeFormat(persian?'fa-IR':'en-GB',{calendar
 const interests=t=>[t.like0,t.like1]
 const match=t=>t.like0&&t.like1
 const concealed=t=>t.reveal>day()&&t.author!==me()
-const profile=n=>'<span class="avatar '+esc(meta.people[n].color)+'">'+esc(meta.people[n].avatar)+'</span>'
+const profile=n=>'<span class="avatar">'+esc(meta.people[n].avatar)+'</span>'
 function newMeta(){
- return {people:[{name:'Partner 1',nickname:'',avatar:'🌷',color:'Rose'},{name:'Partner 2',nickname:'',avatar:'🌿',color:'Pine'}],since:'',currency:'USD',letters:[],awards:[],goals:[],history:[]}
+ return {people:[{name:'Partner 1',nickname:'',avatar:'🌷'},{name:'Partner 2',nickname:'',avatar:'🌿'}],since:'',currency:'USD',letters:[],awards:[],goals:[],history:[]}
 }
 let meta=newMeta(),localUser=0,page='List'
 function newAdventure(title,id=uid()){
@@ -33,7 +32,6 @@ function readBook(data){
   if(!m||m.people?.length!==2)throw Error('Invalid profiles')
   for(const [n,user] of details.people.entries()){
    for(const k of Object.keys(user))if(typeof m.people[n][k]==='string')user[k]=m.people[n][k].slice(0,40)
-   if(!palette.includes(user.color))user.color=palette[n]
    if(themes.valid(m.people[n].theme))user.theme=m.people[n].theme
   }
   for(const k of ['letters','goals','history']){
@@ -85,23 +83,6 @@ function mutate(update,rows,details){
  details.history.length=Math.min(details.history.length,60)
  return result
 }
-function importBook(snapshot){
- const ids=new Set(tasks.map(t=>t.id))
- const fresh=snapshot.rows.filter(t=>!ids.has(t.id))
- const restore=!tasks.length&&!meta.history.length
- if(!fresh.length&&!restore)return notify(tr('No new adventures'))
- promptAction(tr('Import backup?'),fresh.length+' '+tr('new adventures')+'. '+tr(restore?'Profiles and journal will also be restored.':'Existing entries and profiles stay unchanged.'),tr('Import'),()=>{
-  save((rows,m)=>{
-   if(restore&&!rows.length&&!m.history.length){
-    const chosen=m.people.map(u=>u.theme)
-    Object.assign(m,snapshot.meta)
-    chosen.forEach((theme,i)=>{if(theme)m.people[i].theme=theme})
-   }
-   const known=new Set(rows.map(t=>t.id))
-   return rows.concat(fresh.filter(t=>!known.has(t.id)))
-  },()=>{filter=0;resetFilters();notify(tr('Backup imported'))})
- })
-}
 function options(values,selected){
  return values.map(v=>'<option value="'+esc(v)+'" '+(selected===v?'selected':'')+'>'+esc(tr(v))+'</option>').join('')
 }
@@ -117,7 +98,7 @@ function group(title,body,open=false){
  return '<details '+(open?'open':'')+'><summary>'+esc(tr(title))+'</summary><div class="grid">'+body+'</div></details>'
 }
 function showPanel(title,body,onSave,saveText='Save'){
- panel.innerHTML='<form id="editor"><div class="line"><h2 id="panelTitle">'+(title==='Our profiles'?icon('people'):'')+esc(tr(title))+'</h2><button type="button" id="cancel" aria-label="Close">×</button></div>'+body+
+ panel.innerHTML='<form id="editor"><div class="line"><h2 id="panelTitle">'+(title==='Our profiles'?icon('people'):title==='Preferences'?icon('gear'):'')+esc(tr(title))+'</h2><button type="button" id="cancel" aria-label="Close">×</button></div>'+body+
  '<p role="alert" id="formError"></p>'+(onSave?'<div class="actions"><button class="primary">'+esc(tr(saveText))+'</button></div>':'')+'</form>'
  $('#cancel').onclick=()=>panel.close()
  const form=$('#editor')
@@ -144,13 +125,12 @@ function editProfiles(){
  const body='<div class="partners">'+meta.people.map((person,i)=>'<button type="button" data-user="'+i+'" aria-pressed="'+(n===i)+'" '+(remote&&n!==i?'disabled':'')+'>'+profile(i)+esc(who(i))+'</button>').join('')+'</div>'+
  '<div class="grid">'+
  field(u,'name','Name','text','required maxlength="32"')+field(u,'nickname','Nickname','text','maxlength="24"')+
- field(u,'avatar','Avatar',['🌷','🌿','🐻','🐱','🦊','🐼','🌙','☀️','🐧','🦋','🍓','🪐'])+field(u,'color','Color',palette)+
  '</div>'
  showPanel('Our profiles',body,v=>{
   if(!v.name.trim())throw Error(tr('Enter a name'))
   panel.close()
   save((rows,m)=>{
-   m.people[n]={...m.people[n],name:v.name.trim(),nickname:v.nickname.trim(),avatar:v.avatar,color:v.color}
+   m.people[n]={...m.people[n],name:v.name.trim(),nickname:v.nickname.trim()}
    return rows
   })
  })
@@ -195,9 +175,9 @@ function adventureRow(t){
   button.setAttribute('aria-label',button.title+' '+t.title)
  })
  const patch=fn=>save(rows=>{const item=rows.find(r=>r.id===t.id);if(item)fn(item);return rows})
- b[0].onclick=()=>patch(row=>{row.done=!row.done;row.stage=row.done?'Experienced':'Planning';row.finished=row.done?day():''})
+ b[0].onclick=()=>{if(!t.done)celebrate(b[0]);patch(row=>{row.done=!row.done;row.stage=row.done?'Experienced':'Planning';row.finished=row.done?day():''})}
  b[1].onclick=b[4].onclick=()=>editAdventure(t)
- b[2].onclick=()=>patch(row=>row['like'+me()]=!row['like'+me()])
+ b[2].onclick=()=>{if(!liked)celebrate(b[2]);patch(row=>row['like'+me()]=!row['like'+me()])}
  b[3].onclick=()=>patch(row=>row.star=!row.star)
  b[5].onclick=()=>save(rows=>rows.filter(r=>r.id!==t.id),()=>notify(tr('Adventure deleted'),()=>merge([t])))
  return li
@@ -324,7 +304,8 @@ function fillFilters(){
  $('#reset').onclick=()=>{resetFilters();render()}
 }
 function renderExtras(){
- $('#profiles').innerHTML=profile(me())+'<span>'+esc(who(me()))+'</span> ⌄'
+ renderTogether()
+ $('#profiles').innerHTML=profile(me())+'<span>'+esc(who(me()))+'</span>'+icon('chevron')
  $('#refine').hidden=!tasks.length
  if(!tasks.length){resetFilters();$('#advanced').hidden=true;$('#filters').ariaExpanded='false'}
  $('#advanced [name=author]').options[1].textContent=who(0)
