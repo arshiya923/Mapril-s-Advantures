@@ -44,20 +44,21 @@ with sync_playwright() as pw:
   for i in range(2):
    duck=p.locator(f'#together .print{i} img.duck{i}')
    duck.wait_for(state='visible')
-   assert duck.evaluate('async img=>{await img.decode();return img.naturalWidth>0}')
+   assert duck.evaluate('async img=>{await img.decode();return img.naturalWidth===1024 && img.naturalHeight===1024}')
   resize_check('empty','body,header,main,#together,.couple,.names,#add,nav,#empty')
   p.evaluate("""()=>{tasks=Array.from({length:25},(_,i)=>newAdventure('A very long adventure '+'a'.repeat(52)));render();document.querySelector('#filters').click()}""")
   resize_check('list','body,header,main,#refine,#advanced,nav,.row:first-child,.row:first-child .entry,#pager,footer')
-  assert p.locator('.row').count()==10
-  p.click('#nextPage')
-  p.click('#nextPage')
+  for page in range(1,5):
+   assert p.locator('.row').count()==5
+   assert p.inner_text('#pager span')==f'Page {page} of 5'
+   p.click('#nextPage')
   assert p.locator('.row').count()==5 and p.is_disabled('#nextPage')
   p.evaluate('tasks=tasks.slice(0,20);render()')
-  assert p.inner_text('#pager span')=='Page 2 of 2'
+  assert p.inner_text('#pager span')=='Page 4 of 4'
   p.fill('#query','missing')
   assert p.is_hidden('#pager')
   p.fill('#query','')
-  assert p.inner_text('#pager span')=='Page 1 of 2'
+  assert p.inner_text('#pager span')=='Page 1 of 4'
   p.evaluate("editAdventure(tasks[0])")
   resize_check('editor','#panel,#editor,.grid,.choice,.solarField,.costField,.byline,#editor button')
   p.evaluate("document.querySelector('.solarField button').click()")

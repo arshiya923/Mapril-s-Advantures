@@ -60,7 +60,7 @@ function notify(message,undo){
 $('#ideas').onclick=e=>{
  if(e.target.tagName==='BUTTON'){input.value=e.target.textContent;input.focus()}
 }
-const pageSize=10
+const pageSize=5
 let listPageIndex=0
 function firstPage(){listPageIndex=0;render()}
 function turnPage(delta){

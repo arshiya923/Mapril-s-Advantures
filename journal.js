@@ -16,7 +16,8 @@ const concealed=t=>t.reveal>day()&&t.author!==me()
 function profile(n,frame='avatar'){
  const avatar=meta.people[n].avatar
  const custom=frame==='avatar'&&avatar&&avatar!==['🌷','🌿'][n]
- const image='<img alt="" class="duck'+n+'" src="icons/love/icon-192.png">'
+ const size=frame==='avatar'?192:1024
+ const image='<img alt="" class="duck'+n+'" src="icons/love/icon-'+size+'.png">'
  return '<span aria-hidden="true" class="'+frame+'">'+(custom?esc(avatar):image)+'</span>'
 }
 function newMeta(){
