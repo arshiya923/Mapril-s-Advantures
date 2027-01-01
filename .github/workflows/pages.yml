@@ -1,0 +1,45 @@
+name: Publish Mapril
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mapril-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Encrypt private repository access and prepare public files
+        run: node scripts/build.mjs
+        env:
+          MAPRIL_TOKEN: ${{ secrets.MAPRIL_TOKEN }}
+          USER_1_PHONE: ${{ secrets.USER_1_PHONE }}
+          USER_1_PASSWORD: ${{ secrets.USER_1_PASSWORD }}
+          USER_2_PHONE: ${{ secrets.USER_2_PHONE }}
+          USER_2_PASSWORD: ${{ secrets.USER_2_PASSWORD }}
+          DATA_REPO: ${{ secrets.DATA_REPO }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
