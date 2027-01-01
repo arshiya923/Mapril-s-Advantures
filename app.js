@@ -78,6 +78,7 @@ $('#previousPage').onclick=()=>turnPage(-1)
 $('#nextPage').onclick=()=>turnPage(1)
 function render(){
  themes.refresh()
+ kisses.render()
  $('#ideas').hidden=tasks.length>0
  const active=tasks.filter(t=>!t.done).length
  tabs.forEach((button,i)=>{

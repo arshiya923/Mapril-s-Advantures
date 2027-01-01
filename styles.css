@@ -425,3 +425,34 @@ html[data-shared]:not(.signed-in) .clubIcon,#install img{border-radius:15px;disp
 #pager button:enabled:hover{background:var(--tint)}
 #pager button:disabled{opacity:.4;cursor:default}
 #listPage nav{scroll-margin-top:8px}
+
+/* Partner notifications */
+#sendKiss{max-width:clamp(220px,34vw,360px);border-radius:999px;background:var(--tint);color:var(--green);padding:8px 15px;gap:8px;min-height:38px;font-size:14px;font-weight:600}
+#sendKiss span:first-child{font-size:19px;line-height:1}
+.kissLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sendKiss:hover,#sendKiss:focus-visible,#kissToggle:hover{background:var(--green);color:var(--on)}
+#sendKiss:disabled,#kissPrefs button:disabled{opacity:.6}
+#kissPrompt{text-align:center;max-height:90dvh}
+.kissMark{font-size:42px;margin:4px 0 12px}
+#kissPrompt p{margin:12px 0 20px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+#kissPrompt button{min-height:44px;width:100%;border-radius:999px}
+#laterKisses{color:var(--muted);margin-top:6px}
+#kissPrefs{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:6px 0 12px;padding:12px;line-height:1.4}
+#kissPrefs>div,#editor #quietRow{display:flex;align-items:center;gap:10px}
+#kissPrefs>div>span{font-size:20px}
+#kissPrefs b{font-size:14px}
+#kissPrefs small{display:block;color:var(--muted)}
+#kissToggle{margin-inline-start:auto;background:var(--tint);color:var(--green);font-weight:600;padding:9px 14px;border-radius:999px;min-height:42px;white-space:nowrap}
+#kissStatus:not(:empty),#editor #quietRow{margin-top:12px}
+#editor #quietRow{font-weight:400}
+@media(max-width:740px){
+ #sendKiss{width:40px;height:40px;padding:0;flex:none}
+ .kissLabel{display:none}
+}
+@media(max-width:359px){
+ header .brand{font-size:clamp(12px,4.1vw,14px);gap:4px}
+ header .brand img{width:23px;height:23px}
+ header .tools{gap:1px}
+ header #refreshList,header #settings,header #sendKiss{width:38px;height:40px}
+ #kissPrefs>div>span{display:none}
+}

@@ -57,6 +57,7 @@ function repositoryClient({repo,token},store) {
       retryAt=Math.max(reset||0,Date.now()+1000*(Number(response.headers.get('retry-after'))||60))
     }
     if (response.status===404 && suffix===path && !body) return null
+    if (response.status===404 && suffix.startsWith('/contents/kisses/') && !body)return null
     if (response.status===404 && suffix.startsWith('/contents/photos/') && method!=='PUT')return null
     if (!response.ok) throw Error(({
       401:'GitHub rejected the token. Renew it and redeploy.',
@@ -197,6 +198,22 @@ function repositoryClient({repo,token},store) {
     return result
   }
   sharedList.cleanup=cleanup
+  // Separate files prevent a notification from overwriting pending adventures.
+  sharedList.kisses=async(name,change)=>{
+    if(!/^(config|devices-[01]|request)$/.test(name))throw Error('Invalid notification file.')
+    if((await request('')).private!==true)throw Error('Notifications require a private repository.')
+    const file='/contents/kisses/'+name+'.json'
+    const old=await request(file)
+    const previous=old?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(old.content),c=>c.charCodeAt(0)))):null
+    if(!change)return previous
+    const next=change(previous)
+    if(!next)return
+    const bytes=new TextEncoder().encode(JSON.stringify(next))
+    if(bytes.length>48000)throw Error('Notification settings are too large.')
+    await request(file,{message:name==='request'?'Send a kiss':'Update notification settings',
+      content:btoa(String.fromCharCode(...bytes)),...(old?{sha:old.sha}:{})})
+    return next
+  }
   return sharedList
   async function writeList(json,sha,message){
     const bytes = new TextEncoder().encode(json)

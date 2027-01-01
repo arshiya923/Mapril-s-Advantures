@@ -62,6 +62,7 @@ function scheduleExpiry(){
 }
 async function endSession(expired=false,external=false){
  clearTimeout(expiryTimer)
+ kisses.stop(remote,external)
  const id=remote?.remembered?.id
  remote=null
  themes.dismiss()
@@ -149,6 +150,7 @@ async function resumeOnline(){
   const client=await unlockRepository(null,null,login,old.store)
   if(remote!==session)return
   session.sharedList=client
+  kisses.render()
   session.retryAt=0
   offlineBanner()
   await sync()

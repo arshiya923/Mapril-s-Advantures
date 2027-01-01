@@ -44,6 +44,8 @@ def github(route):
             status = 404
         else:
             result = file
+    elif '/contents/kisses/' in request.url:
+        status=404
     elif '/contents/photos/' in request.url:
         if request.method=='PUT':
             photos[request.url] = {'sha':secrets.token_hex(20),'encoding':'base64','content':request.post_data_json['content']}
@@ -97,7 +99,7 @@ def add(p,title):
     p.get_by_text(title,exact=True).wait_for()
 
 with tempfile.TemporaryDirectory() as temp:
-    for asset in ('index.html','styles.css','extras.js','offline.js','sessions.js','themes.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
+    for asset in ('index.html','styles.css','extras.js','offline.js','sessions.js','themes.js','kisses.js','themes.css','journal.js','features.js','manifest.webmanifest','sw.js','icons/love/apple-touch-icon.png','icons/love/favicon-32.png','icons/love/favicon-48.png','icons/love/icon-192.png','icons/love/icon-512.png','icons/love/icon-1024.png','phone.js','app.js','github.js'):
         (Path(temp)/asset).parent.mkdir(exist_ok=True,parents=True)
         shutil.copy(root/asset,Path(temp)/asset)
     env = dict(os.environ,TOGETHER_SINCE='2020-03-21',USER_1_PHONE=phone,USER_1_PASSWORD=password,USER_2_PHONE=other,USER_2_PASSWORD=second,MAPRIL_TOKEN=token,DATA_REPO=repo)

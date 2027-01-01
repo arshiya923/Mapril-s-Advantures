@@ -31,6 +31,7 @@ function preferences(){
  const signOut=remote?'<button id="disconnect" type="button">'+icon('signOut')+'Sign out</button>':''
  showPanel('Preferences','<button id="themePreference" type="button"></button>'+signOut)
  if(remote)$('#disconnect').onclick=()=>endSession()
+ if(remote)kisses.preferences()
  themes.preference()
 }
 const translations={
